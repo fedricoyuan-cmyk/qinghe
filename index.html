@@ -575,7 +575,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #57b79b;outline-offset:2p
 .v30-timeline[data-vtimeline-view="patient"] .v30-tl-event{padding:10px;background:white}
 @media(max-width:480px){.v30-tl-event{padding:10px}.v30-tl-list{margin-left:6px;padding-left:13px}.v30-tl-dot{left:-20px}.v30-tl-title h4{font-size:14px}.v30-tl-head>b{padding:5px 8px}}
 
-</style></head><body><div id="main"></div><dialog id="dia"></dialog><div id="toast" role="status"></div><!--ISC License
+</style>
+<link rel="icon" href="./qinghe.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./portal.css">
+</head><body><div id="main"></div><dialog id="dia" aria-labelledby="qhDialogTitle"></dialog><div id="toast" role="status"></div><!--ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors
 
@@ -846,9 +849,24 @@ function detail(p){
  <div class="bottom"><div class="suggest">${ic('ListChecks',21)}<div><b>${p.done?'医生已记录':p.verify?'等待核实号码':p.next?'已安排重拨':'系统提示'}</b><p>${p.done?h(p.assess)+' · '+h(p.note):p.verify?h(p.note):p.next?h(p.next.replace('T',' '))+' · '+h(p.note):p.l===0?'患者明确请求尽快回电，请优先核对并联系。':p.l===1?'患者希望回电，请确认联系安排。':p.l===2?'自报信息不完整，请人工核实。':'请核对本次自报与上次记录。'}${!p.done&&!p.photos.every(Boolean)?' 有照片待补拍。':''}</p></div></div>
  <div class="buttons">${(p.done?btn('filter:all','返回待办','outline'):btn('review',ic('MessageSquareText',17)+'文字回复','outline')+btn('phone',ic('Phone',17)+(p.verify?'核实信息':'电话回访'),'primary'))}</div></div></div>`
 }
+// Keep the selected tab visible without scrolling the page vertically.
+function qhRevealTab(selector,left=0){
+ const tab=$(selector);if(!tab)return;
+ const strip=tab.parentElement;
+ if(strip.scrollWidth<=strip.clientWidth)return;
+ strip.scrollLeft=left;
+ const bounds=strip.getBoundingClientRect(),item=tab.getBoundingClientRect();
+ if(item.left<bounds.left+6)strip.scrollLeft+=item.left-bounds.left-6;
+ else if(item.right>bounds.right-6)strip.scrollLeft+=item.right-bounds.right+6;
+}
 function render(up=false){
  saveDemo();qhSave();
+ const navLeft=$('.qh-nav')?.scrollLeft,tabsLeft=$('.rtabs')?.scrollLeft;
+ const navFocus=document.activeElement?.closest('.qh-nav');
  $('#main').innerHTML=qhPage();
+ qhRevealTab('.qh-nav .sel',navLeft);
+ qhRevealTab('.rtabs .act',tabsLeft);
+ if(navFocus)$('.qh-nav .sel')?.focus({preventScroll:true});
  if(up)window.scrollTo(0,0);
  if(qhRole==='doctor'&&section==='work'){const item=$('.qitem.picked'),sc=$('.qscroll');if(item&&sc){if(sc.scrollWidth>sc.clientWidth)sc.scrollLeft=item.offsetLeft-sc.offsetLeft;else if(item.offsetTop+item.offsetHeight>sc.clientHeight)sc.scrollTop=item.offsetTop-100}}
 }
@@ -996,7 +1014,7 @@ const category=id=>catalogue.find(c=>c.id===id);
 const activeItems=p=>catalogue.filter(c=>p.rec.cats.includes(c.id)).flatMap(c=>patientItems(p,c));
 const getItem=(p,id)=>p.rec.items[id]||{mark:0,count:0,date:'',note:''};
 const nItems=(p,mark,items=activeItems(p))=>items.filter(i=>getItem(p,i.id).mark===mark).length;
-const flowTitle=p=>p.rec.cats.map(id=>category(id).name).join('、')||'未分配流程';
+const flowTitle=p=>activeItems(p).map(i=>i.name).join('、')||'未选择项目';
 const currentTime=()=>new Date().toLocaleString('zh-CN',{hour12:false});
 function resetRecords(){
  cfg={weight:50,amount:50,limit:10000,frequency:10,months:12,thresholdA:80,thresholdB:60,version:1};
@@ -1074,25 +1092,7 @@ function recordBody(p){
  return `<section class="box recordBody"><div class="rtabs">${[['items','治疗项目'],['courses','疗程管理'],['v30plan','项目回访'],['timeline','长期时间轴'],['pay','消费记录'],['grade','分级依据'],['log','变更记录']].map(([k,n])=>btn('rtab:'+k,n,tabRec===k?'act':'')).join('')}</div>
  <div class="rb">${tabRec==='items'?itemsTab(p):tabRec==='courses'?v30CoursePanel(p,false):tabRec==='v30plan'?v30TaskExistingPanel(p,false):tabRec==='timeline'?v30Timeline(p,false):tabRec==='pay'?payTab(p):tabRec==='grade'?gradeTab(p):logTab(p)}</div></section>`
 }
-function itemsTab(p){
- const r=p.rec;
- if(!r.cats.length)return '<div class="none">尚未关联项目'+callTo('htOpen','Plus','从价目表选择','primary')+'</div>';
- if(!r.cats.includes(catId)&&(catId!==-1||r.cats.length===1))catId=r.cats[0];
- const current=category(catId),items=catId===-1?activeItems(p):patientItems(p,current),applicable=items.filter(i=>getItem(p,i.id).mark!==3).length,done=nItems(p,1,items),pct=applicable?Math.round(done/applicable*100):0;
- return `<div class="rFlex catLine"><div class="ctabs">${r.cats.length>1?btn('cat:-1','全部流程',catId===-1?'cur':''):''}${r.cats.map(c=>btn('cat:'+c,`${h(category(c).name)} <span>${nItems(p,1,patientItems(p,category(c)))}/${patientItems(p,category(c)).filter(i=>getItem(p,i.id).mark!==3).length}</span>`,catId===c?'cur':'')).join('')}</div>${callTo('assign','Settings2','选择流程','link')}</div>
- <div class="qh-progress"><div><span>当前流程完成进度</span><b>${done} / ${applicable} 项</b></div><div class="qh-meter" role="progressbar" aria-label="当前流程完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div><small>${applicable?pct+'%':'暂无适用项目'}</small></div>
- <div class="itemhead"><div class="filterBar">${[-1,1,2,0,3].map(k=>btn('markFilter:'+k,(k===-1?'全部':marks[k])+' '+(k===-1?items.length:nItems(p,k,items)),k===filterMark?'cur':'')).join('')}</div>${catId===-1?(qhRole==='doctor'?callTo('htOpen','Plus','选择项目','link'):callTo('library','Layers','项目库','link')):current.htGroup?callTo('htOpen:'+catId,'Plus','选择项目','link'):qhRole==='doctor'?'':callTo('addItem:'+catId,'Plus','加项目','link')}</div>
- <div class="iheaders"><span>项目名称</span><span>完成情况</span><span>最近日期 / 次数</span></div>
- ${items.filter(i=>filterMark===-1||getItem(p,i.id).mark===filterMark).map(i=>{
- let a=getItem(p,i.id);
- return `<div class="irow">
- <div class="iname"><b>${h(i.name)}</b>${htLabel(i)}${catId===-1?'<small>'+h(catalogue.find(c=>c.items.includes(i)).name)+'</small>':''}${a.note?`<small>${h(a.note)}</small>`:''}</div>
- <div class="choices" role="group" aria-label="${h(i.name)}">${[1,2,0,3].map(k=>btn('imark:'+i.id+':'+k,(k===a.mark&&k===1?ic('Check',15):'')+marks[k],'choice m'+k+(k===a.mark?' sel':''))).join('')}</div>
- ${btn('editItem:'+i.id,(a.mark===1?`<span>${a.date||'日期待补'}　·　${a.count} 次</span>`:'<span>补充记录</span>')+ic('PencilLine',14),'itemEdit')}
- </div>`
- }).join('')||'<div class="none">当前筛选下没有项目</div>'}
- <div class="footnote">${ic('Info',15)}<span>点选即记录。已做数量只统计适用项目，首次标为已做时默认 1 次，日期可补录。收费、疗程消耗和治疗分别登记；医生确认项目模板及治疗日期后，系统生成独立回访任务。</span></div>`
-}
+function itemsTab(p){return treatmentPanel(p)}
 function qhMoneySummary(p){
  const r=p.rec,gross=r.orders.filter(o=>!o.ref).reduce((a,o)=>a+o.amount,0),returned=Math.abs(r.orders.filter(o=>o.ref).reduce((a,o)=>a+o.amount,0)),show=r.known||r.orders.length;
  return '<div class="qh-money-grid">'+[['已登记消费',gross],['已登记退款',returned],['已登记净额',gross-returned]].map(([n,v],i)=>'<div class="qh-money '+(i===2?'qh-net':'')+'"><small>'+n+'</small><strong>'+(show?money(v):'—')+'</strong></div>').join('')+'</div>'+(!r.known&&r.orders.length?'<small class="qh-muted">已登记金额仅供参考，历史消费尚未核实。</small>':'')
@@ -1147,16 +1147,12 @@ function formRec(title,id,html,verb='保存',style='rpop'){
  pop(title,`<form id="${id}" class="rform" autocomplete="off">${html}<p class="ferror" role="alert"></p><div class="fbuttons">${btn('close','取消','outline')}<button type="submit" class="primary">${ic('Check',17)}${verb}</button></div></form>`,style);d.scrollTop=0
 }
 function explainRecords(){
- pop('档案使用说明',`<h3>1　新建档案并选择流程</h3><p>使用虚构称呼。每位患者可选多个流程，在「项目库」里添加院内项目。</p>
- <p>从「皮肤科价目表」可以逐项勾选项目和疗程，按价格表原值查看服务费。未选过项目的分类，也能直接在「选择流程」整组添加。</p><h3>2　核对已做和未做</h3><p>选择状态立即登记。点击项目右侧的铅笔补充日期、累计次数或备注。修改过程保存在变更记录。</p>
- <h3>3　核算服务等级</h3><p>由医生选病情等级，录入消费流水后系统自动计算。消费与是否做过项目分别确认。</p>
+ pop('档案使用说明',`<h3>1　新建档案并选择项目</h3><p>搜索并勾选患者的实际项目，可在建档后补选。</p><h3>2　核对治疗次数</h3><p>已购项目显示购买、已用及剩余次数。用加减按钮调整当日使用次数。未登记购买次数的项目可单独登记治疗。</p><h3>3　核算服务等级</h3><p>由医生选病情等级，录入消费流水后系统自动计算。消费与是否做过项目分别确认。</p>
  <h3>4　和回访工作台联动</h3><p>从「回访记录」进入患者的电话或文字回访。医生标记优先的患者排在前面，消费不参与排序。</p>
  <h3>5　导入项目和消费</h3><p>「导入文件」可下载 Excel 模板，也可直接读取 .xlsx 或 .csv。多位患者按档案号匹配，只有项目和金额时，选「当前患者」并补上消费日期。按每笔实际付款填一行，建议填写唯一流水单号。同笔付款涉及多个项目时，其余项目行只填项目信息。</p>
  <div class="hint">本页模拟医生和管理人员的操作，缺少真实登录与权限隔离。仅在当前标签页暂存虚构数据，关闭后可能清除，请勿录入真实信息。</div>`)
 }
-function chooseCats(arr,who=record()){
- return `<label>整组关联流程 · 可留空，建档后可逐项选取</label><div class="catchecks">${catalogue.map(c=>`<label><input type="checkbox" name="cats" value="${c.id}" ${arr.includes(c.id)?'checked':''}>${h(c.name)}${c.htGroup?' · '+(who?patientItems(who,c).length:c.items.length)+' 项':''}</label>`).join('')}</div>`
-}
+
 function clinicalFields(p){
  return `<div class="rpair"><label>医生病情评估<select name="cond">${setOpts(medLabels,p?.rec.condition||0)}</select></label><label>临床联系顺序<select name="urgent">${setOpts(['常规顺序','医生优先'],p?.urgent?1:0)}</select></label></div>`
 }
@@ -1166,7 +1162,7 @@ function patientDialog(p){
  <div class="rpair"><label>性别<select name="sex">${setOpts(['未注明','女','男'],r?['未注明','女','男'].indexOf(r.sex):0)}</select></label>${recField('模拟联系尾号 · 选填','tail',r?.tail||'','inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="仅 4 位"')}</div>
  <div class="rpair">${recField('负责医生','doctor',r?.owner||'周医生','required maxlength="16"')+recField('就诊事由','topic',r?.topic||'','required maxlength="40" placeholder="填写就诊事由"')}</div>
  ${clinicalFields(p)}
- ${chooseCats(r?.cats||[],p||null)}
+ ${treatmentPicker(p)}
  ${p?'':`<label>历史消费核对<select name="confirmed"><option value="0">尚未核实，暂不分级</option><option value="1">已确认无历史消费</option><option value="2">建档后逐笔录入</option></select></label>`}
  ${recTA('档案备注 · 仅内部可见','remark',r?.remark)}
  `,p?'保存档案':'确认建档')
@@ -1177,18 +1173,18 @@ function assessment(p){
 function editProject(id,confirmDone=false){
  let p=record(),a=getItem(p,id);if(confirmDone)a={...a,mark:1,count:a.count||1,date:todayRec};
  formRec('项目记录 · '+h(itemFor(id).name),'projectForm',`<input type="hidden" name="pid" value="${id}"><small>${h(p.name)}　${code(p)}</small>${htLabel(itemFor(id))}<label>完成情况<select name="status" id="pstatus">${setOpts(marks,a.mark)}</select></label>
- <div id="sessionFields" class="rpair" ${a.mark===1?'':'hidden'}>${recField(v30GetTemplate(id)?'治疗日期 · 用于生成回访':'最近一次日期 · 可待补','doneDay',a.date,`type="date" max="${todayRec}" ${v30GetTemplate(id)&&a.mark===1?'required':''}`)+recField('累计已做次数','sessions',a.count||1,'type="number" min="1" max="999" required')}</div>
- ${recTA('项目备注','note',a.note)}<small>保存项目不会自动生成消费流水。${v30GetTemplate(id)?'请核实实际治疗日期；已确认的项目模板将按该日期创建独立回访任务。':''}</small>`);syncFields()
+ <div id="sessionFields" class="rpair" ${a.mark===1?'':'hidden'}>${recField(plansFor(id).some(enabledPlan)?'治疗日期 · 用于生成回访':'最近一次日期 · 可待补','doneDay',a.date,`type="date" max="${todayRec}" ${v30GetTemplate(id)&&a.mark===1?'required':''}`)+recField('累计已做次数','sessions',a.count||1,'type="number" min="1" max="999" required')}</div>
+ ${visitPicker(id,a.date)+recTA('项目备注','note',a.note)}<small>保存项目不扣疗程次数。已购项目请在「疗程管理」核销，无需重复填写。${v30GetTemplate(id)?'已有任务保留原方案，改期请到「项目回访」点「调整日期」。':''}</small>`);syncFields()
 }
-function syncFields(){const b=$('#pstatus').value!=='1';$('#sessionFields').hidden=b;$$('#sessionFields input').forEach(e=>e.disabled=b);const date=$('#sessionFields input[name=doneDay]'),pid=$('#projectForm input[name=pid]');if(date&&pid)date.required=!b&&!!v30GetTemplate(+pid.value)}
-function commitItem(p,id,v){
+function syncFields(){const b=$('#pstatus').value!=='1';$('#sessionFields').hidden=b;const root=$('#projectForm .visit-plan');if(root){root.hidden=b;root.querySelectorAll('input,select').forEach(el=>el.disabled=b)}$$('#sessionFields input').forEach(e=>e.disabled=b);const date=$('#sessionFields input[name=doneDay]'),pid=$('#projectForm input[name=pid]');if(date&&pid)date.required=!b&&!!root?.querySelector('select').value}
+function commitItem(p,id,v,plan){
  const prev=getItem(p,id);
  if(prev.mark===v.mark&&prev.count===v.count&&prev.date===v.date&&prev.note===v.note)return;
  p.rec.items[id]=v;
  const info=x=>marks[x.mark]+(x.mark===1?' '+x.count+' 次 · '+(x.date||'日期待补'):'')+(x.note?'（'+x.note+'）':'');
  profileLog(p,itemFor(id).name,info(prev)+' → '+info(v));
  v30TimelineAdd(p,'treatment',itemFor(id).name+'：'+info(v),{title:'治疗记录变更',itemId:id,public:false,actor:qhRole==='doctor'?qhDoctor()?.name:'后台数据端',at:v30Now()});
- v30TaskOnTreatment(p,id,prev,v);v30CourseOnTreatment(p,id,prev,v)
+ v30TaskOnTreatment(p,id,prev,v,plan);v30CourseOnTreatment(p,id,prev,v)
 }
 function library(){
  pop('治疗项目库',`<div class="rFlex">${callTo('htOpen','ReceiptText','皮肤科价目表 · '+htData.length,'htEntry')}<span class="iActions">${callTo('import:lib','FileUp','导入项目','link')+callTo('newCategory','Plus','新建流程','link')}</span></div>
@@ -1198,7 +1194,7 @@ function payDialog(p,id){
  let o=id?p.rec.orders.find(x=>x.id===id):null;
  const max=o?netFor(p,o)/100:9999999;
  formRec(o?'登记退款':'登记消费','payForm',`<b>${h(p.name)}　${code(p)}</b>
- ${o?`<div class="hint">关联原单 #${id} · ${h(o.title)}　可退 ${money(netFor(p,o))}</div>`:'<p class="rnote">按独立结算单录入，一单计一次。登记收款不会修改项目状态。</p>'}
+ ${o?`<div class="hint">${o.combo?'组合单退款不会自动收回次数，请另行核对疗程。':''}关联原单 #${id} · ${h(o.title)}　可退 ${money(netFor(p,o))}</div>`:'<p class="rnote">此处仅登记收款。多项目套餐请在医生端「患者管理 → 组合消费」一次录入，无需重复登记。</p>'}
  <input name="original" type="hidden" value="${id||''}">
  ${recField(o?'退款说明':'消费项目或摘要','ptitle',o?'退款':'','maxlength="50" required placeholder="填写实际结算项目"')}
  <div class="rpair">${recField(o?'退款金额（元）':'实付金额（元）','amt','',`type="number" required min="0.01" step="0.01" max="${max}" placeholder="0.00"`)+recField(o?'退款日期':'消费日期','day',todayRec,`type="date" min="${o?o.day:'1900-01-01'}" max="${todayRec}" required`)}</div>
@@ -1226,17 +1222,34 @@ function previewPolicy(){
 function nextRec(p,tab='items'){archiveId=p.id;tabRec=tab;filterMark=-1;filterGrade=-1;searchRec='';catId=p.rec.cats[0];section='records'}
 function keepRec(){if(!matching().some(p=>p.id===archiveId)){filterGrade=-1;searchRec=''}}
 function refreshRecords(scroll=false){
- const selector=qhRole==='doctor'?'.qh-rosterlist':'#rlist',roster=$(selector),last=roster?.scrollTop||0,left=roster?.scrollLeft||0,top=window.scrollY,active=document.activeElement?.closest('[data-act]'),action=active?.dataset.act,idx=action?$$('[data-act]').filter(e=>e.dataset.act===action).indexOf(active):-1;
+ const selector=qhRole==='doctor'?'.qh-rosterlist':'#rlist',roster=$(selector),last=roster?.scrollTop||0,left=roster?.scrollLeft||0,top=window.scrollY;
+ const active=document.activeElement?.closest('[data-act],[data-qh]'),key=active?.hasAttribute('data-qh')?'qh':'act',action=active?.dataset[key];
+ const matches=()=>$$('[data-'+key+']').filter(e=>e.dataset[key]===action),idx=action?matches().indexOf(active):-1;
  render(scroll);
- if(!scroll&&$(selector)){$(selector).scrollTop=last;$(selector).scrollLeft=left;window.scrollTo(0,top);if(action&&!d.open)$$('[data-act]').filter(e=>e.dataset.act===action)[idx]?.focus({preventScroll:true})}
+ if(!scroll&&$(selector)){$(selector).scrollTop=last;$(selector).scrollLeft=left;window.scrollTo(0,top);if(action&&!d.open)matches()[idx]?.focus({preventScroll:true})}
 }
 function previewFilter(){
  const recs=matching();if(recs.length&&!recs.some(p=>p.id===archiveId)){archiveId=recs[0].id;tabRec='items';catId=record().rec.cats[0];filterMark=-1}
  $('#rlist').innerHTML=recordList();$('.recordMain').innerHTML=recs.length?summary(record())+recordBody(record()):`<section class="box empty">没有匹配的档案${btn('clearRec','清空筛选','outline')}</section>`;if($('#recCount'))$('#recCount').textContent='显示 '+recs.length+' / '+list.length+' 人';saveDemo()
+ qhRevealTab('.rtabs .act');
 }
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!e.target.value)return;if(e.target.id==='find'){e.preventDefault();e.target.value='';searchRec='';previewFilter()}else if(e.target.id==='qhDocSearch'){e.preventDefault();qhDocSearch='';render();$('#qhDocSearch')?.focus({preventScroll:true})}});
+// Keep the input node and IME composition intact. Some browsers also emit
+// a final input event after compositionend, so ignore an unchanged value.
+function qhFilterInput(e){
+ if(e.isComposing||!e.target.isConnected)return;
+ const {id,value}=e.target;
+ if(id==='find'&&searchRec!==value){searchRec=value;previewFilter()}
+ if(id==='qhDocSearch'&&qhDocSearch!==value){qhDocSearch=value;qhRefreshDocResults()}
+ if(id==='qhRankSearch'&&qhRankSearch!==value){qhRankSearch=value;$('#qhRankResults').innerHTML=qhRankResults()}
+}
+document.addEventListener('compositionend',qhFilterInput);
+document.addEventListener('input',qhFilterInput);
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.isComposing||e.keyCode===229||!e.target.value||!['find','qhDocSearch','qhRankSearch'].includes(e.target.id))return;
+ e.preventDefault();e.target.value='';qhFilterInput(e)
+});
 document.addEventListener('input',e=>{
- let t=e.target;if(t.id==='find'){searchRec=t.value;previewFilter()}
+ let t=e.target;
  if(t.closest('#policyForm'))previewPolicy()
 });
 document.addEventListener('change',e=>{
@@ -1267,9 +1280,9 @@ document.addEventListener('click',e=>{
  case 'editRec':if(qhRole==='doctor'&&qhDoctor())qhOpenCreate(p);break;
  case 'assessRec':assessment(p);break;
  case 'library':library();break;
- case 'assign':formRec('选择治疗流程','catForm',chooseCats(p.rec.cats)+'<div class="hint">移出流程只会隐藏该组项目，重新选择后原记录仍会显示。可在皮肤科价目表中单独选择项目。</div>','保存流程');break;
- case 'newCategory':formRec('新建治疗流程','libForm',recField('流程名称','cname','','required maxlength="20" placeholder="如 瘢痕管理"')+recTA('项目名称 · 每行一个','names')+'<small>新增流程后，在患者档案的「选择流程」中分配。</small>','创建流程');break;
- case 'addItem':formRec('添加项目 · '+h(category(id).name),'addItemForm',`<input type="hidden" name="cid" value="${id}">`+recField('院内项目名称','cname','','required maxlength="28"')+'<div class="hint">此流程内所有患者将新增一个待确认项目。</div>','添加项目');break;
+ case 'assign':if(v30CourseCanEdit())formRec('选择治疗项目','catForm',treatmentPicker(p)+'<div class="hint">仅勾选需要的项目。取消勾选会隐藏项目，历史记录保留。已购疗程自动显示。</div>','保存项目');break;
+ case 'newCategory':formRec('新建治疗流程','libForm',recField('流程名称','cname','','required maxlength="20" placeholder="如 瘢痕管理"')+recTA('项目名称 · 每行一个','names')+'<small>新增流程后，在患者档案的「选择项目」中分配。</small>','创建流程');break;
+ case 'addItem':formRec('添加项目 · '+h(category(id).name),'addItemForm',`<input type="hidden" name="cid" value="${id}">`+recField('院内项目名称','cname','','required maxlength="28"')+'<div class="hint">新增到项目库后，可按患者单独选择。</div>','添加项目');break;
  case 'policy':formRec('服务分级设置 · V'+cfg.version,'policyForm',weightControls(cfg),'应用新规则');previewPolicy();break;
  case 'payNew':payDialog(p);break;
  case 'refund':payDialog(p,id);break;
@@ -1297,17 +1310,17 @@ document.addEventListener('submit',e=>{
  const before=medLabels[p.rec.condition];p.rec.condition=+f.cond;p.urgent=+f.urgent===1;
  profileLog(p,'医生评估',before+' → '+medLabels[p.rec.condition]+' · '+(p.urgent?'医生优先':'常规顺序')+' '+f.memo.trim());tip='评估已保存，服务分级已更新'
  }else if(id==='projectForm'){
- const a=+f.status;commitItem(p,+f.pid,{mark:a,date:a===1?f.doneDay:'',count:a===1?+f.sessions:0,note:f.note.trim()});tip='项目记录已保存'
+ const a=+f.status;let plan;try{if(a===1)plan=readVisit(form)}catch(e){return fail(e.message)}commitItem(p,+f.pid,{mark:a,date:a===1?f.doneDay:'',count:a===1?+f.sessions:0,note:f.note.trim()},plan);tip='项目记录已保存'
  }else if(id==='catForm'){
  
- p.rec.cats=cats;catId=cats[0];filterMark=-1;profileLog(p,'调整治疗流程',flowTitle(p))
+ if(!v30CourseCanEdit())return;selectedProjects(p,fd);catId=p.rec.cats[0];filterMark=-1;profileLog(p,'调整治疗项目',flowTitle(p))
  }else if(id==='libForm'||id==='addItemForm'){
  const name=f.cname.trim();if(!name)return fail('请填写名称。');
  if(id==='libForm'){
  const names=f.names.split(/\n/).map(x=>x.trim()).filter(Boolean);
  if(catalogue.some(c=>c.name===name))return fail('库中已有同名流程。');
  if(!names.length||names.length>40||names.some(x=>x.length>28)||new Set(names).size!==names.length)return fail('请逐行填写 1–40 个不同项目，每个不超过 28 字。');
- const last=Math.max(...allItems().map(i=>i.id));catalogue.push({id:catalogue.length,name,items:names.map((n,k)=>({id:last+k+1,name:n}))});tip='已建流程，可在「选择流程」分配'
+ const last=Math.max(...allItems().map(i=>i.id));catalogue.push({id:catalogue.length,name,items:names.map((n,k)=>({id:last+k+1,name:n}))});tip='已建流程，可在「选择项目」分配'
  }else{
  const c=category(+f.cid);if(c.items.some(x=>x.name===name))return fail('该流程下已有此项目。');
  c.items.push({id:1+Math.max(...allItems().map(i=>i.id)),name});filterMark=-1;tip='项目已添加'
@@ -1317,6 +1330,7 @@ document.addEventListener('submit',e=>{
  if(!f.ptitle.trim()||amt<1)return fail('请填写摘要和有效金额。');
  if(ref&&(!o||o.ref||amt>netFor(p,o)||f.day<o.day))return fail('请核对退款金额、原单和日期。');
  if(sn&&list.some(t=>t.rec.orders.some(v=>v.sn===sn)))return fail('该流水单号已经存在，未重复入账。');
+ if(!ref&&!sn&&p.rec.orders.some(o=>o.combo&&o.day===f.day&&o.amount===amt))return fail('已有同日同金额的组合消费，请勿重复登记。如为另一笔，请填写流水单号。');
  p.rec.orders.unshift({id:ledgerId++,ref,amount:ref?-amt:amt,day:f.day,title:f.ptitle.trim(),sn});
  if(f.confirmed)p.rec.known=true;profileLog(p,ref?'登记退款':'登记消费',f.ptitle.trim()+' · '+money(amt)+(ref?' · 原单 #'+ref:''));tip=ref?'已登记退款并重算服务分级':'消费已登记'
  }else if(id==='knownForm'){p.rec.known=true;profileLog(p,'核实历史消费','已核对并纳入服务分级')}
@@ -1351,19 +1365,14 @@ function installHT(){
    cat.items.push({id:next++,ht:row.key,name:row.name});saved.add(row.key)
   }
  }
+ comboInstall();
 }
 function patientItems(p,c){
  const keys=p.rec.picks?.[c.id];
- return keys?c.items.filter(i=>!i.ht||keys.includes(i.id)):c.items
+ return c.items.filter(i=>keys?keys.includes(i.id):!!p.rec.items[i.id])
 }
 function attachHT(p,c,item){
- const r=p.rec,had=r.cats.includes(c.id);
- if(!had){
-  r.cats.push(c.id);
-  r.picks??={};r.picks[c.id]??=[]
- }
- const keys=r.picks?.[c.id];
- if(keys&&!keys.includes(item.id))keys.push(item.id);
+ linkTreatment(p,c,item);
  profileLog(p,'关联价目表项目',item.name+' · '+(getItem(p,item.id).mark===0?'待确认':marks[getItem(p,item.id).mark])+' · 未自动记账')
 }
 function htLabel(i){
@@ -1476,7 +1485,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act^="jump
 const d=$('#dia');
 function toast(t){clearTimeout(timer);$('#toast').textContent=t;$('#toast').className='show';timer=setTimeout(()=>$('#toast').className='',2250)}
 function pop(title,body,style=''){
- d.className=style;d.innerHTML=`<div class="line apart title"><h2>${title}</h2>${btn('close',ic('X',20),'square','关闭')}</div><div class="panel">${body}</div>`;
+ d.className=style;d.innerHTML=`<div class="line apart title"><h2 id="qhDialogTitle">${title}</h2>${btn('close',ic('X',20),'square','关闭')}</div><div class="panel">${body}</div>`;
  if(!d.open)d.showModal()
 }
 function rules(){if(section==='records')return explainRecords();
@@ -1936,7 +1945,7 @@ function impCheck(s){
    }else if(c.sn||c.day)return fail(r,'有消费日期或单号，缺少金额');
    if(!c.item)return;
    const a=r.existing?getItem(r.p,r.existing.id):{mark:0,date:'',count:0,note:''};
-   r.assigned=!!(r.cat&&r.p.rec.cats.includes(r.cat.id)&&(!r.existing?.ht||patientItems(r.p,r.cat).some(i=>i.id===r.existing.id)));
+   r.assigned=!!(r.cat&&r.p.rec.cats.includes(r.cat.id)&&patientItems(r.p,r.cat).some(i=>i.id===r.existing?.id));
    const m=r.mark??a.mark;
    const note=r.fen&&!c.status?a.note:c.note||a.note;
    const val={mark:m,count:m===1?(c.qty?Number(c.qty):Math.max(1,a.count||0)):0,date:m===1?(r.tdate||a.date||''):'',note:note||''};
@@ -2137,7 +2146,7 @@ function impCommit(){
     let item=items.get(r.key);
     if(!item){item={id:nextId++,name:c.item};cat.items.push(item);items.set(r.key,item)}
     if(p){
-     if(item.ht&&!activeItems(p).some(i=>i.id===item.id))attachHT(p,cat,item);else if(!p.rec.cats.includes(cat.id)){p.rec.cats.push(cat.id);profileLog(p,'导入关联流程',cat.name)}
+     if(!activeItems(p).some(i=>i.id===item.id))attachHT(p,cat,item);
      if(r.edit)commitItem(p,item.id,r.val);
      if(!touched.has(p.id))touched.set(p.id,cat.id)
     }
@@ -2213,7 +2222,7 @@ const qhDocRecord=(n,dept='皮肤科综合')=>({id:'DR-'+n,name:'演示医生'+n
 const qhFresh=()=>({doctors:[qhDocRecord('001'),qhDocRecord('002','光电治疗'),qhDocRecord('003','注射治疗')],matches:[],plans:[],docMatch:null,patientMatch:null});
 let qhState=qhFresh();try{const v=JSON.parse(sessionStorage.getItem(qhKey)||'null');if(v&&Array.isArray(v.doctors)&&Array.isArray(v.matches)&&Array.isArray(v.plans))qhState=v}catch{}
 let qhRole='entry',qhDoctorPatient=null,qhMedId=null,qhMedDraft=[],qhRankMode='total',qhRankSearch='',qhPatientImport=null,qhDocError='',qhPatientError='';
-const qhButton=(action,text,cls='outline')=>{const active=cls.split(/\s+/).some(x=>['act','pick','sel','active','cur'].includes(x)),kind=action.split(':')[0],state=['docTab','docPatient'].includes(kind)?' aria-pressed="'+active+'"':'';return '<button type="button" class="'+cls+'" data-qh="'+h(action)+'"'+state+'>'+text+'</button>'};
+const qhButton=(action,text,cls='outline')=>{const active=cls.split(/\s+/).some(x=>['act','pick','sel','active','cur'].includes(x)),kind=action.split(':')[0],state=active&&kind==='docNew'?' aria-current="page"':['docTab','docPatient'].includes(kind)?' aria-pressed="'+active+'"':'';return '<button type="button" class="'+cls+'" data-qh="'+h(action)+'"'+state+'>'+text+'</button>'};
 function qhSave(){try{sessionStorage.setItem(qhKey,JSON.stringify(qhState))}catch{}}
 function qhReset(){qhState=qhFresh();qhState.seedPack='v23-12';qhDoctorPatient=null;qhMedId=null;qhMedDraft=[];qhRankSearch='';qhPatientImport=null;qhSave()}
 function qhDoctor(){return qhState.doctors.find(d=>d.id===qhState.docMatch&&d.enabled)||null}
@@ -2238,8 +2247,8 @@ function qhTopNav(){
  const items=qhRole==='data'?[['records','BookUser','患者档案'],['management','ChartSpline','管理分析'],['rank','ChartSpline','一键排名'],['matching','BookUser','患者匹配'],['docs','Stethoscope','医生档案'],['tasks','CalendarDays','随访任务'],['v30tasks','ClipboardCheck','项目回访']]:qhRole==='doctor'&&qhDoctor()?[['docHome','LayoutDashboard','总览'],['docPatients','BookUser','患者管理'],['docCreate','UserRoundPlus','新建档案'],['work','ClipboardCheck','人工复核'],['med','Stethoscope','用药指导'],['v30tasks','CalendarDays','项目回访'],['v30templates','SlidersHorizontal','回访模板']]:[];
  const label=qhRole==='patient'?'患者端':qhRole==='doctor'?'医生端':'后台数据端',matched=qhRole==='doctor'&&qhDoctor();
  return '<header><div class="outer bar"><div class="brand">'+logo+'青禾随访 <span class="qh-rolelabel">'+label+'</span></div>'+
- (items.length?'<nav class="qh-nav">'+items.map(([s,i,n])=>s==='docCreate'?qhButton('docNew',ic(i,18)+n,s===section?'sel':''):btn('section:'+s,ic(i,18)+n,s===section?'sel':'')).join('')+'</nav>':'')+
- '<div class="tools">'+(qhRole==='data'?qhButton('role:entry','返回统一入口','outline qh-return')+btn('rules',ic('CircleHelp',18)+'说明','text')+btn('reset',ic('RotateCcw',18),'square','重置演示'):matched?'<span class="qh-doctor-tag">'+h(qhDoctor().name)+' · '+h(qhDoctor().id)+'</span>'+qhButton('role:entry','返回统一入口','outline qh-return'):qhButton('role:entry','返回入口','outline qh-return'))+'</div></div></header>';
+ (items.length?'<nav class="qh-nav" aria-label="功能导航">'+items.map(([s,i,n])=>s==='docCreate'?qhButton('docNew',ic(i,18)+n,s===section?'sel':''):btn('section:'+s,ic(i,18)+n,s===section?'sel':'')).join('')+'</nav>':'')+
+ '<div class="tools">'+(qhRole==='data'?qhButton('role:entry','返回统一入口','outline qh-return')+btn('rules',ic('CircleHelp',18)+'说明','text','说明')+btn('reset',ic('RotateCcw',18),'square','重置演示'):matched?'<span class="qh-doctor-tag">'+h(qhDoctor().name)+'<span>'+h(qhDoctor().id)+'</span></span>'+qhButton('role:entry','返回统一入口','outline qh-return'):qhButton('role:entry','返回入口','outline qh-return'))+'</div></div></header>';
 }
 function qhPage(){
  if(qhRole==='entry')return qhLanding();
@@ -2253,7 +2262,36 @@ function qhPage(){
  return qhTopNav()+'<main class="outer qh-main '+qhRole+'">'+body+'</main><footer>青禾随访 · 三端整合演示 · 同一标签页模拟联动，不含正式身份认证或医院数据库，请勿录入真实信息。</footer>';
 }
 function qhLanding(){
- return '<main class="outer qh-landing"><div class="qh-brand">'+logo+'<div><strong>青禾随访</strong><small>皮肤科患者档案 · 三端整合版</small></div><span>V3.0 · 全周期随访</span></div><section class="qh-hero"><span>皮肤科 · 诊后随访</span><h1>医患关怀与院内数据<br>在同一个系统中联动。</h1><p>已预置 '+list.filter(p=>p.demoFixture==='qh-v23-sample').length+' 条虚构患者样例，选择身份体验三端联动。</p></section><div class="qh-rolecards">'+[['patient','Smartphone','我是患者','查看今日回访待办、疗程剩余、照片对照、用药打卡和医生回复。','进入患者端'],['doctor','Stethoscope','我是医生','建档、疗程管理、配置回访模板、逐项处理临床任务及用药指导。','进入医生端']].map(([r,i,t,desc,a])=>'<section class="box qh-rolecard"><div class="qh-icon">'+ic(i,33)+'</div><h2>'+t+'</h2><p>'+desc+'</p>'+qhButton('role:'+r,a,'primary')+'</section>').join('')+'</div><section class="box qh-admincard"><div class="qh-icon">'+ic('ChartSpline',26)+'</div><div><h3>后台数据管理</h3><p>批量导入、患者匹配、医生字典、价格目录、消费记录与运营分析。</p></div>'+qhButton('role:data','进入后台数据端')+'</section><section class="box qh-admincard" style="margin-top:14px"><div class="qh-icon" aria-hidden="true">▤</div><div><h3>V3.0 交互式使用教程</h3><p>十节随访实操课程，边看边练习；练习不会修改演示系统数据。</p></div><a href="./guide.html" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:9px;background:#167566;color:white;font-weight:650;text-decoration:none;white-space:nowrap">打开使用教程</a></section><p class="qh-caution">仅限虚构演示，三个角色是界面流程分离，并非真正访问权限控制。所有患者、消费及用药数据均为虚构，不代表真实院内记录。</p></main>';
+ const samples=list.filter(p=>p.demoFixture==='qh-v23-sample').length;
+ const roles=[
+  ['patient','Smartphone','我是患者','提交回访反馈，查看疗程、用药指导和医生回复。','进入患者端'],
+  ['doctor','Stethoscope','我是医生','管理患者档案，安排回访、回复反馈并指导用药。','进入医生端']
+ ];
+ return `<main class="outer qh-landing">
+  <div class="qh-brand">${logo}<div><strong>青禾随访</strong><small>皮肤科患者档案 · 三端整合版</small></div><span>V3.0 · 全周期随访</span></div>
+  <section class="qh-hero">
+   <img class="qh-consult" src="./consultation.webp" alt="" width="1000" height="500" fetchpriority="high">
+   <span>皮肤科 · 诊后随访</span>
+   <h1>选择身份，开始随访</h1>
+   <p><span>预置 ${samples} 份虚构档案。</span><span>在同一标签页切换身份，</span><span>体验三端联动。</span></p>
+  </section>
+  <div class="qh-rolecards">${roles.map(([role,icon,title,desc,action])=>
+   `<section class="box qh-rolecard qh-${role}-entry">
+    <div class="qh-icon">${ic(icon,28)}</div><h2>${title}</h2>
+    <p>${desc}</p>${qhButton('role:'+role,action,'primary')}
+   </section>`).join('')}</div>
+  <section class="box qh-admincard">
+   <div class="qh-icon">${ic('ChartNoAxesCombined',24)}</div>
+   <div><h3>后台数据管理</h3><p>批量导入档案、匹配患者，管理医生、价格、消费记录和运营数据。</p></div>
+   ${qhButton('role:data','进入后台数据端')}
+  </section>
+  <section class="box qh-admincard qh-guide-entry">
+   <div class="qh-icon">${ic('BookOpen',24)}</div>
+   <div><h3>V3.0 交互式使用教程</h3><p>通过 10 节实操课练习三端操作。练习进度单独保存，不影响演示数据。</p></div>
+   <a class="outline" href="./guide.html">打开使用教程</a>
+  </section>
+  <p class="qh-caution">${ic('Info',16)}<span>仅供演示，三端未设置真实访问权限。患者、消费和用药数据均为虚构，请勿录入真实信息。</span></p>
+ </main>`;
 }
 function qhNextPatientId(){let n=Math.max(30,...list.map(p=>p.id))+1;while(list.some(p=>code(p)==='QH-'+(2041+n*7)))n++;return n}
 function qhCreatePatient(v){
@@ -2287,11 +2325,11 @@ function qhSeed(notify=true){
    let p=qhCreatePatient({code:c,name,age,sex,tail,topic,condition,known,owner:doc.name});
    p.demoFixture='qh-v23-sample';p.rec.fileDate=daysAgo(150-n*7);p.rec.remark='完全虚构的演示病例；仅供展示流程。';
    p.rec.log=[];p.rec.log.push({time:stampAt(150-n*7),title:'模拟建档',descr:topic,by:doc.name});
-   p.rec.picks={};
+   p.rec.picks={};p.rec.individualPicks=true;
    for(const [j,g] of groups.entries()){
      let cat=catalogue.find(x=>x.htGroup===g);if(!cat)continue;
      p.rec.cats.push(cat.id);let chosen=cat.items.slice((n+j)%Math.max(1,cat.items.length-2), (n+j)%Math.max(1,cat.items.length-2)+3);
-     p.rec.picks[cat.id]=chosen.map(i=>i.id);
+     chosen=chosen.slice(0,state==='new'?0:1);p.rec.picks[cat.id]=chosen.map(i=>i.id);
      chosen.forEach((it,k)=>{let mark=state==='new'?0:k===0?1:k===1?2:0;p.rec.items[it.id]={mark,count:mark===1?(n%3+1):0,date:mark===1?daysAgo(n%6+2):'',note:mark===1?'虚构治疗记录':''}});
    }
    pays.forEach((amount,i)=>p.rec.orders.push({id:ledgerId++,ref:null,amount:amount*100,day:daysAgo(2+i*11+n%4),title:'模拟项目消费 '+(i+1),sn:'DEMO-'+c+'-'+(i+1)}));
@@ -2332,9 +2370,9 @@ function qhSeed(notify=true){
 
 function qhMatchPage(role){
  const doc=role==='doctor',sample=doc?qhState.doctors.find(x=>x.enabled):qhIdentity(list.find(p=>p.externalCode==='QH-9001')||list[0]);
- return '<section class="qh-match box"><span class="qh-step">步骤 1 / 2</span><h1>'+ (doc?'医生信息匹配':'患者信息填写')+'</h1><p>填写资料后，与后台现有档案准确匹配，成功才进入对应页面。</p><div class="hint">仅允许虚构演示资料；不是真实身份认证。'+(doc?'请勿录入真实医生工号或密码。':'请勿录入真实姓名、手机号、病历或医疗信息。')+'</div>'+
- '<form id="qhMatchForm" data-role="'+role+'" class="qh-form" autocomplete="off"><label>'+(doc?'医生姓名（模拟）':'患者称呼（模拟）')+'<input id="qhMatchName" maxlength="16" type="text" required placeholder="'+(doc?'演示医生001':'演示患者001')+'"></label><label>'+(doc?'工号（模拟）':'档案号（模拟）')+'<input id="qhMatchId" maxlength="20" type="text" required placeholder="'+(doc?'DR-001':'QH-9001')+'"></label><label>'+(doc?'模拟匹配码（非密码）':'无效模拟手机号')+'<input id="qhMatchCode" required maxlength="16" placeholder="'+(doc?'DOC-001':'00000000001')+'"></label><p id="qhMatchError" role="status" class="qh-error"></p><button type="submit" class="primary wide">匹配并进入'+(doc?'医生端':'患者端')+'</button></form>'+
- (sample?'<div class="qh-example"><div><b>虚构示例</b><small>'+h(sample.name)+' · '+h(doc?sample.id:sample.code)+' · '+h(doc?sample.code:sample.phone)+'</small></div>'+qhButton('fillMatch:'+role,'填入示例')+'</div>':'<div class="hint">尚无患者档案。请联系医生建档，或由后台批量导入虚构档案。</div>')+'</section>';
+ return '<section class="qh-match box"><span class="qh-step">步骤 1 / 2</span><h1>'+ (doc?'医生信息匹配':'患者信息填写')+'</h1><p>'+(sample?'点击下方「填入示例」，核对后即可进入。':'请使用已有的模拟档案填写信息。')+'</p><div class="hint">'+ic('Info',18)+'仅作模拟匹配。'+(doc?'请勿录入真实医生工号或密码。':'请勿填写真实姓名、手机号或病历。')+'</div>'+
+ '<form id="qhMatchForm" data-role="'+role+'" class="qh-form" autocomplete="off"><label>'+(doc?'医生姓名（模拟）':'患者称呼（模拟）')+'<input id="qhMatchName" maxlength="16" type="text" required placeholder="'+(doc?'演示医生001':'演示患者001')+'"></label><label>'+(doc?'工号（模拟）':'档案号（模拟）')+'<input id="qhMatchId" spellcheck="false" autocapitalize="characters" maxlength="20" type="text" required placeholder="'+(doc?'DR-001':'QH-9001')+'"></label><label>'+(doc?'模拟匹配码（非密码）':'模拟手机号（虚构）')+'<input id="qhMatchCode" '+(doc?'':'inputmode="numeric" ')+'required maxlength="16" placeholder="'+(doc?'DOC-001':'00000000001')+'"></label><p id="qhMatchError" role="status" class="qh-error" aria-live="polite"></p><button type="submit" class="primary wide">匹配并进入'+(doc?'医生端':'患者端')+'</button></form>'+
+ (sample?'<div class="qh-example"><div><b>虚构示例</b><small><span>'+h(sample.name)+'</span><span>'+h(doc?sample.id:sample.code)+'</span><span>'+h(doc?sample.code:sample.phone)+'</span></small></div>'+qhButton('fillMatch:'+role,'填入示例')+'</div>':'<div class="hint">尚无患者档案。请联系医生建档，或由后台批量导入虚构档案。</div>')+'</section>';
 }
 function qhMatch(role,id,name,credential){
  const doc=role==='doctor';id=id.trim().toUpperCase();name=name.trim();credential=credential.trim().toUpperCase();
@@ -2362,9 +2400,12 @@ function qhRankIntro(){return '<section class="box qh-pane"><div class="rFlex"><
 function qhRankValue(p,m){const s=score(p);return m==='total'?s.number:m==='amount'?(p.rec.known?s.sum:null):m==='times'?(p.rec.known?s.times:null):p.rec.condition?s.values[0]:null}
 function qhRanking(){
  const modes={total:'综合服务分',amount:'净消费金额',times:'有效消费次数',need:'病情需求分'};
+ return '<section class="rhead"><div><h1>患者一键排名</h1><span>仅供非临床运营分析，未确认数据不排名。</span></div><div class="rrBtns">'+qhButton('rankRecalc','重新计算','primary')+'</div></section><section class="box qh-pane"><div class="qh-tabs">'+Object.entries(modes).map(([k,t])=>qhButton('rankMode:'+k,t,qhRankMode===k?'primary':'outline')).join('')+'</div><label class="find">'+ic('Search',18)+'<input type="search" id="qhRankSearch" aria-label="搜索排名患者" placeholder="搜索档案号或虚构称呼" value="'+h(qhRankSearch)+'"></label><div class="qh-tablewrap" id="qhRankResults">'+qhRankResults()+'</div></section>';
+}
+function qhRankResults(){
  let rows=list.filter(p=>(p.name+' '+code(p)).includes(qhRankSearch)).sort((a,b)=>(qhRankValue(b,qhRankMode)??-1)-(qhRankValue(a,qhRankMode)??-1)||a.id-b.id);
  let rank=0,prev=null;
- return '<section class="rhead"><div><h1>患者一键排名</h1><span>仅供非临床运营分析，未确认数据不排名。</span></div><div class="rrBtns">'+qhButton('rankRecalc','重新计算','primary')+'</div></section><section class="box qh-pane"><div class="qh-tabs">'+Object.entries(modes).map(([k,t])=>qhButton('rankMode:'+k,t,qhRankMode===k?'primary':'outline')).join('')+'</div><label class="find">'+ic('Search',18)+'<input id="qhRankSearch" placeholder="搜索档案号或虚构称呼" value="'+h(qhRankSearch)+'"></label><div class="qh-tablewrap"><table class="qh-table"><thead><tr><th>排名</th><th>患者</th><th>项目 / 流程</th><th>综合分</th><th>病情需求</th><th>净消费</th><th>次数</th><th>服务等级</th></tr></thead><tbody>'+rows.map((p,i)=>{let s=score(p),v=qhRankValue(p,qhRankMode);if(v!==null&&v!==prev)rank=i+1;prev=v;return '<tr><td>'+(v===null?'—':rank)+'</td><td>'+qhButton('adminCase:'+p.id,h(p.name)+' · '+h(code(p)),'text')+'</td><td>'+h(flowTitle(p))+'</td><td>'+(s.number??'待分级')+'</td><td>'+(p.rec.condition?s.values[0]:'未评估')+'</td><td>'+(p.rec.known?money(s.sum):'待核实')+'</td><td>'+(p.rec.known?s.times:'待核实')+'</td><td>'+gradeBadge(s.k)+'</td></tr>'}).join('')+'</tbody></table>'+(rows.length?'':'<p class="empty">暂无匹配数据。</p>')+'</div></section>';
+ return '<table class="qh-table"><thead><tr><th>排名</th><th>患者</th><th>项目 / 流程</th><th>综合分</th><th>病情需求</th><th>净消费</th><th>次数</th><th>服务等级</th></tr></thead><tbody>'+rows.map((p,i)=>{let s=score(p),v=qhRankValue(p,qhRankMode);if(v!==null&&v!==prev)rank=i+1;prev=v;return '<tr><td>'+(v===null?'—':rank)+'</td><td>'+qhButton('adminCase:'+p.id,h(p.name)+' · '+h(code(p)),'text')+'</td><td>'+h(flowTitle(p))+'</td><td>'+(s.number??'待分级')+'</td><td>'+(p.rec.condition?s.values[0]:'未评估')+'</td><td>'+(p.rec.known?money(s.sum):'待核实')+'</td><td>'+(p.rec.known?s.times:'待核实')+'</td><td>'+gradeBadge(s.k)+'</td></tr>'}).join('')+'</tbody></table>'+(rows.length?'':'<p class="empty">暂无匹配数据。</p>');
 }
 function qhPhotoCompare(p){
  const ok=p.photos?.[angle];
@@ -2372,7 +2413,7 @@ function qhPhotoCompare(p){
 }
 function qhDocHome(){
  const count=list.filter(p=>!p.done).length;
- return '<section class="qh-hero qh-smallhero"><span>匹配身份 · '+h(qhDoctor().id)+'</span><h1>医生工作台</h1><p>'+h(qhDoctor().name)+' · '+h(qhDoctor().dept)+'。临床随访与数据运营独立处理。</p><div class="qh-hero-actions">'+qhButton('docNew',ic('UserRoundPlus',18)+' 新建患者档案','qh-hero-btn')+'</div></section><div class="qh-stats"><div class="box"><small>患者档案</small><strong>'+list.length+'</strong></div><div class="box"><small>待处理档案</small><strong>'+count+'</strong></div><div class="box"><small>已处理</small><strong>'+list.filter(p=>p.done).length+'</strong></div><div class="box"><small>已发布指导</small><strong>'+list.filter(p=>qhActiveGuide(p)).length+'</strong></div></div><section class="box qh-pane"><h2>临床工作</h2><div class="qh-tabs">'+qhButton('docNew',ic('UserRoundPlus',18)+' 新建档案','primary')+qhButton('docSection:docPatients','患者管理')+qhButton('docSection:work','人工复核')+qhButton('docSection:med','用药指导')+qhButton('docSection:v30tasks','项目回访任务','primary')+qhButton('docSection:v30templates','配置项目模板')+'</div></section>'+v30OperationalSummary();
+ return '<section class="qh-hero qh-smallhero"><span>匹配身份 · '+h(qhDoctor().id)+'</span><h1>医生工作台</h1><p>'+h(qhDoctor().name)+' · '+h(qhDoctor().dept)+'。<span>临床随访与数据运营独立处理。</span></p><div class="qh-hero-actions">'+qhButton('docNew',ic('UserRoundPlus',18)+' 新建患者档案','qh-hero-btn')+'</div></section><div class="qh-stats qh-overview"><div class="box">'+ic('UsersRound',22)+'<small>患者档案</small><strong>'+list.length+'</strong></div><div class="box">'+ic('Clock3',22)+'<small>待处理档案</small><strong>'+count+'</strong></div><div class="box">'+ic('CircleCheck',22)+'<small>已处理</small><strong>'+list.filter(p=>p.done).length+'</strong></div><div class="box">'+ic('ClipboardCheck',22)+'<small>已发布指导</small><strong>'+list.filter(p=>qhActiveGuide(p)).length+'</strong></div></div><section class="box qh-pane qh-clinic"><h2>临床工作</h2><div class="qh-tabs">'+qhButton('docNew',ic('UserRoundPlus',18)+' 新建档案','primary')+qhButton('docSection:docPatients',ic('BookUser')+'患者管理')+qhButton('docSection:work',ic('ClipboardCheck')+'人工复核')+qhButton('docSection:med',ic('Stethoscope')+'用药指导')+qhButton('docSection:v30tasks',ic('CalendarDays')+'项目回访任务','primary')+qhButton('docSection:v30templates',ic('SlidersHorizontal')+'配置项目模板')+'</div></section>'+v30OperationalSummary();
 }
 let qhDocEditId=null,qhDocSearch='';
 function qhOpenCreate(patient){qhDocEditId=patient?.id??null;section='docCreate';render(true)}
@@ -2381,21 +2422,20 @@ function qhDocCreate(){
  const suggested='演示患者'+String(id).padStart(3,'0');
  return '<section class="qh-sectionhead"><div><div class="qh-kicker">临床工作台 / 患者档案</div><h1>'+(p?'编辑患者档案':'新建患者档案')+'</h1><p>医生完成基本资料、就诊信息与随访需求评估，保存后自动同步后台。</p></div>'+qhButton('docSection:docPatients','查看患者列表')+'</section>'+
  '<div class="qh-create-layout"><form id="qhCreateForm" autocomplete="off" class="box qh-create"><section class="qh-form-section"><div class="qh-section-number">01</div><div><h2>基础信息</h2><p>档案号由系统生成，患者使用称呼、号与模拟手机号匹配。</p></div><div class="qh-form qh-create-fields"><label>档案编号<input value="'+h(p?code(p):newCode)+'" disabled></label><label>患者称呼 <span class="qh-req">*</span><input name="name" required maxlength="16" pattern="演示患者[0-9]{3,6}" placeholder="'+suggested+'" value="'+h(p?.name||suggested)+'"></label><label>年龄 <span class="qh-req">*</span><input name="age" type="number" min="1" max="120" step="1" required value="'+(p?.age||'')+'" placeholder="岁"></label><label>性别<select name="sex">'+['未注明','女','男'].map(x=>'<option '+(x===r?.sex?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>模拟联系尾号 <span class="qh-req">*</span><input name="tail" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="'+h(r?.tail||String(id).padStart(4,'0').slice(-4))+'" placeholder="0001"></label><label>负责医生<input value="'+h(r?.owner||doc.name)+'" disabled></label></div></section>'+
- '<section class="qh-form-section"><div class="qh-section-number">02</div><div><h2>就诊与随访</h2><p>医疗优先级由医生确定，与消费无关。</p></div><div class="qh-form qh-create-fields"><label class="qh-full">就诊事由 <span class="qh-req">*</span><input name="topic" required maxlength="40" value="'+h(r?.topic||'')+'" placeholder="例如：光电治疗后随访（虚构）"></label><label>病情随访需求<select name="condition">'+medLabels.map((n,i)=>'<option value="'+i+'" '+((r?.condition||0)===i?'selected':'')+'>'+h(n)+'</option>').join('')+'</select></label><label>临床联系顺序<select name="urgent"><option value="0">常规顺序</option><option value="1" '+(p?.urgent?'selected':'')+'>医生优先</option></select></label><div class="qh-full qh-catgroup"><b>关联治疗流程（选填）</b>'+chooseCats(r?.cats||[],p||null)+'</div><label class="qh-full">内部备注<textarea name="remark" maxlength="300" placeholder="仅虚构备注">'+h(r?.remark||'')+'</textarea></label></div></section>'+
+ '<section class="qh-form-section"><div class="qh-section-number">02</div><div><h2>就诊与随访</h2><p>医疗优先级由医生确定，与消费无关。</p></div><div class="qh-form qh-create-fields"><label class="qh-full">就诊事由 <span class="qh-req">*</span><input name="topic" required maxlength="40" value="'+h(r?.topic||'')+'" placeholder="例如：光电治疗后随访（虚构）"></label><label>病情随访需求<select name="condition">'+medLabels.map((n,i)=>'<option value="'+i+'" '+((r?.condition||0)===i?'selected':'')+'>'+h(n)+'</option>').join('')+'</select></label><label>临床联系顺序<select name="urgent"><option value="0">常规顺序</option><option value="1" '+(p?.urgent?'selected':'')+'>医生优先</option></select></label><div class="qh-full qh-catgroup"><b>选择治疗项目（选填）</b>'+treatmentPicker(p)+'</div><label class="qh-full">内部备注<textarea name="remark" maxlength="300" placeholder="仅虚构备注">'+h(r?.remark||'')+'</textarea></label></div></section>'+
  '<div class="qh-create-actions"><p id="qhCreateError" role="alert" class="qh-error"></p>'+qhButton('docSection:docPatients','取消')+'<button class="primary" type="submit">'+ic('Check',18)+(p?'保存档案':'确认建档')+'</button></div></form>'+
- '<aside class="qh-create-side"><section class="box qh-pane"><div class="qh-kicker">保存后的流程</div><h2>一份档案，三端联动</h2><ol class="qh-timeline"><li><b>医生建档</b><small>自动关联负责医生及治疗流程</small></li><li><b>患者匹配</b><small>填写档案号、称呼与无效模拟手机号</small></li><li><b>后台同步</b><small>消费数据导入并核算运营分级</small></li></ol></section><div class="qh-notice"><b>仅限本地演示</b><p>请使用演示患者称呼、虚构资料。消费由后台核实，不在医生建档时填写。</p></div></aside></div>';
+ '<aside class="qh-create-side"><section class="box qh-pane"><div class="qh-kicker">保存后的流程</div><h2>一份档案，三端联动</h2><ol class="qh-timeline"><li><b>医生建档</b><small>关联负责医生及所选项目</small></li><li><b>患者匹配</b><small>填写档案号、称呼与无效模拟手机号</small></li><li><b>后台同步</b><small>消费数据导入并核算运营分级</small></li></ol></section><div class="qh-notice"><b>仅限本地演示</b><p>请使用演示患者称呼、虚构资料。消费由后台核实，不在医生建档时填写。</p></div></aside></div>';
 }
 function qhSaveDocRecord(form){
  const doc=qhDoctor();if(qhRole!=='doctor'||!doc||section!=='docCreate')throw Error('须先匹配医生身份');
- const fd=new FormData(form),v=Object.fromEntries(fd),p=byId(qhDocEditId),name=v.name.trim(),tail=v.tail.trim(),topic=v.topic.trim(),age=+v.age,condition=+v.condition,cats=fd.getAll('cats').map(Number);
+ const fd=new FormData(form),v=Object.fromEntries(fd),p=byId(qhDocEditId),name=v.name.trim(),tail=v.tail.trim(),topic=v.topic.trim(),age=+v.age,condition=+v.condition;
  if(!/^演示患者\d{3,6}$/.test(name)||!/^\d{4}$/.test(tail)||!Number.isInteger(age)||age<1||age>120||!topic||topic.length>40||!['女','男','未注明'].includes(v.sex)||!Number.isInteger(condition)||condition<0||condition>=medLabels.length)throw Error('请使用完整、有效的虚构患者资料。');
  if(list.some(x=>x.id!==p?.id&&x.name===name&&qhIdentity(x).phone==='0000000'+tail))throw Error('称呼与模拟联系尾号已存在，请先核对患者档案。');
  const z=p||qhCreatePatient({name,age,sex:v.sex,tail,topic,owner:doc.name,condition,known:false});
- z.name=name;z.age=age;z.urgent=v.urgent==='1';Object.assign(z.rec,{sex:v.sex,tail,topic,condition,cats,remark:v.remark.trim()});
+ z.name=name;z.age=age;z.urgent=v.urgent==='1';Object.assign(z.rec,{sex:v.sex,tail,topic,condition,remark:v.remark.trim()});selectedProjects(z,fd);
  profileLog(z,p?'编辑患者档案':'医生确认建档',doc.name+' · '+code(z));archiveId=z.id;qhSelectDoc(z);qhDocEditId=null;qhDocSearch='';qhDocFilter='all';section='docPatients';render(true);toast(p?'档案已更新':'建档成功，后台与患者匹配已同步');
 }
 document.addEventListener('submit',e=>{if(e.target.id!=='qhCreateForm')return;e.preventDefault();try{qhSaveDocRecord(e.target)}catch(err){$('#qhCreateError').textContent=err.message}});
-document.addEventListener('input',e=>{if(e.target.id!=='qhDocSearch')return;qhDocSearch=e.target.value;let pos=e.target.selectionStart;render();$('#qhDocSearch')?.focus();$('#qhDocSearch')?.setSelectionRange(pos,pos)});
 let qhDocTab='items',qhDocFilter='all';
 function qhDocRows(){
  const q=qhDocSearch.trim().toLowerCase();
@@ -2406,13 +2446,13 @@ function qhSelectDoc(p,resetTab=true){
  if(!p)return;qhDoctorPatient=p.id;archiveId=p.id;catId=p.rec.cats[0]??0;filterMark=-1;if(resetTab)qhDocTab='items';
 }
 function qhDocSummary(p){
- const r=p.rec,active=qhActiveGuide(p),m=qhIdentity(p),done=nItems(p,1),all=activeItems(p).filter(x=>getItem(p,x.id).mark!==3).length;
+ const r=p.rec,active=qhActiveGuide(p),m=qhIdentity(p),balance=itemTotals(r.courses||[]),done=nItems(p,1),all=activeItems(p).filter(x=>getItem(p,x.id).mark!==3).length;
  return `<div class="box rsummary qh-clinical-summary">
- <div class="rintro"><div class="rpersona"><div class="ravatar">${h(p.name.slice(-2))}</div><div><div class="rname"><h2>${h(p.name)}</h2>${p.urgent?'<span class="urgent">医生优先</span>':''}</div><small>${h(r.sex)}　·　${p.age} 岁　·　${h(code(p))}</small></div></div><div class="rrBtns">${qhButton('docEdit:'+p.id,ic('PencilLine',16)+'编辑档案','text')}${qhButton('docReview:'+p.id,ic('Phone',16)+'回访记录','outline')}${qhButton('docMed:'+p.id,ic('Stethoscope',16)+'用药指导','primary')}</div></div>
+ <div class="rintro"><div class="rpersona"><div class="ravatar">${h(p.name.slice(-2))}</div><div><div class="rname"><h2>${h(p.name)}</h2>${p.urgent?'<span class="urgent">医生优先</span>':''}</div><small>${h(r.sex)}　·　${p.age} 岁　·　${h(code(p))}</small></div></div><div class="rrBtns">${comboButton(p)}${qhButton('docEdit:'+p.id,ic('PencilLine',16)+'编辑档案','text')}${qhButton('docReview:'+p.id,ic('Phone',16)+'回访记录','outline')}${qhButton('docMed:'+p.id,ic('Stethoscope',16)+'用药指导','primary')}</div></div>
  <div class="rinfo"><span>${ic('Stethoscope',16)}${h(r.owner)}</span><span>${ic('CalendarDays',16)}${h(r.fileDate)} 建档</span><span>${h(r.topic)}</span><span>模拟匹配号 ${h(m.phone)}</span></div>
  <div class="rstats">
  ${btn('assessRec','<div class="gtop">'+ic('HeartPulse',17)+'病情评估</div><div class="gval"><b>'+h(medLabels[r.condition])+'</b>'+ic('PencilLine',15)+'</div>','stat')}
- ${qhButton('docTab:items','<div class="gtop">'+ic('ClipboardCheck',17)+'治疗进度</div><div class="gval"><strong>'+done+'/'+all+'</strong><small>项</small></div>','stat')}
+ ${qhButton('docTab:items','<div class="gtop">'+ic('ClipboardCheck',17)+(balance.bought?'已用 / 已购</div><div class="gval"><strong>'+balance.used+' / '+balance.bought+'</strong><small>次</small></div>':'治疗进度</div><div class="gval"><strong>'+done+'/'+all+'</strong><small>项</small></div>'),'stat')}
  ${qhButton('docTab:follow','<div class="gtop">'+ic('Phone',17)+'回访状态</div><div class="gval"><b>'+h(qhClinicalStatus(p))+'</b></div>','stat')}
  ${qhButton('docTab:med','<div class="gtop">'+ic('Stethoscope',17)+'用药指导</div><div class="gval"><b>'+(active?'已发布 V'+active.version:'待发布')+'</b></div>','stat')}
  </div>
@@ -2439,11 +2479,26 @@ function qhDocFinance(p){
  '<div class="qh-tablewrap"><table class="qh-table"><thead><tr><th>日期</th><th>项目摘要</th><th>流水类型</th><th>金额（元）</th></tr></thead><tbody>'+p.rec.orders.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(o=>'<tr><td>'+h(o.day)+'</td><td>'+h(o.title)+'</td><td>'+(o.ref?'退款':'消费')+'</td><td>'+ (o.amount/100).toFixed(2)+'</td></tr>').join('')+'</tbody></table>'+(p.rec.orders.length?'':'<p class="empty">暂无已登记消费流水。</p>')+'</div>';
 }
 function qhDocPatients(){
+ const {count,roster,detail}=qhDocResults();
+ return '<section class="rhead"><div><h1>患者管理</h1><span>共 '+list.length+' 人 · 医生档案工作台</span></div><div class="rrBtns">'+qhButton('exportOpen',ic('Download',17)+'数据导出','outline')+qhButton('docNew',ic('UserRoundPlus',17)+'新建档案','primary')+'</div></section>'+
+ '<div class="rLayout qh-doc-archive"><aside class="box roster"><div class="rsearch"><div class="rFlex"><h3>患者列表</h3><select id="qhDocFilter" aria-label="按随访状态筛选">'+[['all','全部患者'],['urgent','医生优先'],['pending','待处理'],['done','已处理']].map(([k,n])=>'<option value="'+k+'" '+(qhDocFilter===k?'selected':'')+'>'+n+'</option>').join('')+'</select></div><label class="find">'+ic('Search',17)+'<input type="search" id="qhDocSearch" placeholder="搜索称呼、编号或项目" aria-label="搜索患者" value="'+h(qhDocSearch)+'" autocomplete="off"></label><div class="qh-resultbar"><small aria-live="polite">'+count+'</small>'+qhButton('docClear','清空筛选','link')+'</div></div><div class="qh-rosterlist">'+roster+'</div></aside><div class="recordMain">'+detail+'</div></div>';
+}
+function qhDocResults(){
  const rows=qhDocRows(),p=rows.find(x=>x.id===qhDoctorPatient)||rows[0];
  if(p){if(archiveId!==p.id||qhDoctorPatient!==p.id)qhSelectDoc(p);else archiveId=p.id}
  const tabs=[['items','治疗项目'],['courses','疗程管理'],['v30plan','项目回访'],['timeline','长期时间轴'],['follow','回访记录'],['med','用药指导'],['finance','消费 / 分级（只读）'],['log','变更记录']];
- return '<section class="rhead"><div><h1>患者管理</h1><span>共 '+list.length+' 人 · 医生档案工作台</span></div><div class="rrBtns">'+qhButton('exportOpen',ic('Download',17)+'数据导出','outline')+qhButton('docNew',ic('UserRoundPlus',17)+'新建档案','primary')+'</div></section>'+
- '<div class="rLayout qh-doc-archive"><aside class="box roster"><div class="rsearch"><div class="rFlex"><h3>患者列表</h3><select id="qhDocFilter" aria-label="按随访状态筛选">'+[['all','全部患者'],['urgent','医生优先'],['pending','待处理'],['done','已处理']].map(([k,n])=>'<option value="'+k+'" '+(qhDocFilter===k?'selected':'')+'>'+n+'</option>').join('')+'</select></div><label class="find">'+ic('Search',17)+'<input type="search" id="qhDocSearch" placeholder="搜索称呼、编号或项目" aria-label="搜索患者" value="'+h(qhDocSearch)+'" autocomplete="off"></label><div class="qh-resultbar"><small aria-live="polite">显示 '+rows.length+' / '+list.length+' 人</small>'+qhButton('docClear','清空筛选','link')+'</div></div><div class="qh-rosterlist">'+rows.map(x=>qhButton('docPatient:'+x.id,'<div class="rFlex"><b>'+h(x.name)+'</b><span class="qh-docbadge '+(x.urgent&&!x.done?'urgent':x.done?'done':'')+'">'+h(qhClinicalStatus(x))+'</span></div><small>'+h(code(x))+'　·　'+x.age+' 岁　·　'+h(medLabels[x.rec.condition])+'</small><div class="rpills"><span>已做 '+nItems(x,1)+'</span><span>未做 '+nItems(x,2)+'</span><span>待确认 '+nItems(x,0)+'</span></div>','ritem '+(p?.id===x.id?'pick':''))).join('')+(rows.length?'':'<div class="none">没有匹配的患者'+qhButton('docClear','清空筛选','link')+'</div>')+'</div></aside><div class="recordMain">'+(p?qhDocSummary(p)+'<section class="box recordBody"><div class="rtabs">'+tabs.map(([k,n])=>qhButton('docTab:'+k,n,qhDocTab===k?'act':'')).join('')+'</div><div class="rb">'+(qhDocTab==='items'?itemsTab(p):qhDocTab==='courses'?v30CoursePanel(p,true):qhDocTab==='v30plan'?v30TaskExistingPanel(p,true):qhDocTab==='timeline'?v30Timeline(p,false):qhDocTab==='follow'?qhDocFollowTab(p):qhDocTab==='med'?qhDocMedTab(p):qhDocTab==='finance'?qhDocFinance(p):logTab(p))+'</div></section>':'<section class="box qh-empty-state"><h2>'+ (list.length?'没有匹配的患者':'尚无患者档案')+'</h2><p>可以清空筛选或建立新的演示患者档案。</p>'+(list.length?qhButton('docClear','清空筛选','outline'):qhButton('docNew','新建患者档案','primary'))+'</section>')+'</div></div>';
+ const count='显示 '+rows.length+' / '+list.length+' 人';
+ const roster=rows.map(x=>qhButton('docPatient:'+x.id,'<div class="rFlex"><b>'+h(x.name)+'</b><span class="qh-docbadge '+(x.urgent&&!x.done?'urgent':x.done?'done':'')+'">'+h(qhClinicalStatus(x))+'</span></div><small>'+h(code(x))+'　·　'+x.age+' 岁　·　'+h(medLabels[x.rec.condition])+'</small><div class="rpills"><span>已做 '+nItems(x,1)+'</span><span>未做 '+nItems(x,2)+'</span><span>待确认 '+nItems(x,0)+'</span></div>','ritem '+(p?.id===x.id?'pick':''))).join('')+(rows.length?'':'<div class="none">没有匹配的患者'+qhButton('docClear','清空筛选','link')+'</div>');
+ const detail=(p?qhDocSummary(p)+'<section class="box recordBody"><div class="rtabs">'+tabs.map(([k,n])=>qhButton('docTab:'+k,n,qhDocTab===k?'act':'')).join('')+'</div><div class="rb">'+(qhDocTab==='items'?itemsTab(p):qhDocTab==='courses'?v30CoursePanel(p,true):qhDocTab==='v30plan'?v30TaskExistingPanel(p,true):qhDocTab==='timeline'?v30Timeline(p,false):qhDocTab==='follow'?qhDocFollowTab(p):qhDocTab==='med'?qhDocMedTab(p):qhDocTab==='finance'?qhDocFinance(p):logTab(p))+'</div></section>':'<section class="box qh-empty-state"><h2>'+ (list.length?'没有匹配的患者':'尚无患者档案')+'</h2><p>可以清空筛选或建立新的演示患者档案。</p>'+(list.length?qhButton('docClear','清空筛选','outline'):qhButton('docNew','新建患者档案','primary'))+'</section>');
+ return {count,roster,detail};
+}
+function qhRefreshDocResults(){
+ const {count,roster,detail}=qhDocResults();
+ $('.qh-doc-archive .qh-resultbar small').textContent=count;
+ $('.qh-rosterlist').innerHTML=roster;
+ $('.recordMain').innerHTML=detail;
+ qhRevealTab('.rtabs .act');
+ saveDemo();qhSave();
 }
 
 // Build a standard local XLSX workbook; inline text cells do not execute formulas.
@@ -2478,7 +2533,7 @@ function qhExportRows(scope){
 }
 function qhExportSheets(rows,backend){
  const ids=new Set(rows.map(p=>p.id)),base=[['档案号','患者称呼','年龄','性别','模拟联系尾号','负责医生','就诊事由','建档日期','病情评估','临床联系顺序','回访状态','备注','治疗项目数','已登记消费总额（元）','已登记退款总额（元）','已登记净消费（元）','近'+cfg.months+'月核实净消费（元）','消费已核实']];
- const treatments=[['档案号','患者称呼','分类','治疗项目','项目编码','完成状态','累计次数','最近日期','备注']];
+ const treatments=[['档案号','患者称呼','分类','治疗项目','项目编码','完成状态','累计次数','最近日期','备注','购买次数','已用次数','剩余次数']];
  const follow=[['档案号','患者称呼','回访状态','提交时间','患者原话','红肿','瘙痒','脱皮','近7天漏用次数','合格示意照片数','下次回拨','医生评价','医生联系小结','文字回复','患者可见电话提醒备注']];
  const meds=[['档案号','患者称呼','指导版本','发布状态','发布医生','发布时间','阅读时间','药品序号','药品（虚构）','使用方式','单次用量','频次','疗程','每日计划次数','注意事项']];
  const usage=[['档案号','患者称呼','指导版本','日期','药品序号','药品（虚构）','计划次数','实际次数','记录时间']];
@@ -2491,7 +2546,7 @@ function qhExportSheets(rows,backend){
   const gross=r.orders.filter(o=>!o.ref).reduce((sum,o)=>sum+o.amount,0),refund=-r.orders.filter(o=>o.ref).reduce((sum,o)=>sum+o.amount,0),hasAmounts=r.known||r.orders.length>0;
   base.push([...k,p.age,r.sex,r.tail?String(r.tail).padStart(4,'0'):'',r.owner,r.topic,r.fileDate,medLabels[r.condition],p.urgent?'医生优先':'常规',qhClinicalStatus(p),r.remark,activeItems(p).length,hasAmounts?gross/100:'',hasAmounts?refund/100:'',hasAmounts?(gross-refund)/100:'',r.known?sc.sum/100:'',r.known?'是':'否']);
   // Includes previously recorded hidden projects as well as active ones, with no lost history.
-  for(const c of catalogue)for(const i of c.items){const active=r.cats.includes(c.id)&&patientItems(p,c).some(t=>t.id===i.id);if(!active&&!r.items[i.id])continue;let x=getItem(p,i.id);treatments.push([...k,c.name,i.name,i.ht||String(i.id),marks[x.mark],x.count,x.date,(active?'':'已移出当前流程；')+(x.note||'')])}
+  for(const c of catalogue)for(const i of c.items){const active=r.cats.includes(c.id)&&patientItems(p,c).some(t=>t.id===i.id);if(!active&&!r.items[i.id])continue;let x=getItem(p,i.id),cs=itemCourses(p,i.id),t=itemTotals(cs);treatments.push([...k,c.name,i.name,i.ht||String(i.id),marks[x.mark],x.count,x.date,(active?'':'已移出当前项目；')+(x.note||''),...(cs.length?[t.bought,t.used,t.left]:['','',''])])}
   follow.push([...k,qhClinicalStatus(p),p.at,p.raw,...[0,1,2].map(i=>deg[p.field?.[i]]||'未知'),p.field?.[3]??'',p.photos?.filter(Boolean).length||0,p.next||'',p.assess||'',p.note||'',p.reply||'',p.reminderNote||'']);
   for(const v of qhVersions(p)){for(const [i,x] of v.items.entries())meds.push([...k,v.version,v.state,v.author,v.at,v.readAt||'',i+1,x.name,x.route,x.dose,x.freq,x.duration,x.target===''?'':Number(x.target),x.notes]);for(const u of qhUsageRows(v)){const m=v.items[u.index];usage.push([...k,v.version,u.day,u.index+1,m?.name||'',m?.target?Number(m.target):'',u.count,u.at])}}
   for(const x of r.log)if(backend||!/(消费|退款|分级规则|流水)/.test(x.title))logs.push([...k,x.time,x.title,x.descr,x.by]);
@@ -2583,7 +2638,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-qh]');if(!b)return;let [a,k,j]=b.dataset.qh.split(':');try{
  if(a==='role'){qhGo(k,'',true);return}
  if(a==='v30Angle'&&qhRole==='patient'&&qhBoundPatient()){v30PatientAngle=Math.max(0,Math.min(2,+k||0));render();return}
- if(a==='fillMatch'){const doc=k==='doctor',x=doc?qhState.doctors.find(d=>d.enabled):qhIdentity(list.find(p=>p.externalCode==='QH-9001')||list[0]);if(x){$('#qhMatchName').value=x.name;$('#qhMatchId').value=doc?x.id:x.code;$('#qhMatchCode').value=doc?x.code:x.phone;$('#qhMatchError').textContent=''}return}
+ if(a==='fillMatch'){const doc=k==='doctor',x=doc?qhState.doctors.find(d=>d.enabled):qhIdentity(list.find(p=>p.externalCode==='QH-9001')||list[0]);if(x){$('#qhMatchName').value=x.name;$('#qhMatchId').value=doc?x.id:x.code;$('#qhMatchCode').value=doc?x.code:x.phone;$('#qhMatchError').textContent='';$('#qhMatchForm button[type="submit"]').focus({preventScroll:true});toast('已填入示例，请核对后进入')}return}
  if(a==='reviewMatch'&&qhRole==='data'){const x=qhState.matches[+k];if(x?.result==='pending'){x.result='reviewed';render();toast('已核对；不会绕过身份匹配')}return}
  if(a==='seed'&&qhRole==='data'){qhSeed();return}
  if(a==='doctorToggle'&&qhRole==='data'){let d=qhState.doctors.find(x=>x.id===k);d.enabled=!d.enabled;if(!d.enabled&&qhState.docMatch===d.id)qhState.docMatch=null;render();return}
@@ -2597,7 +2652,7 @@ document.addEventListener('click',e=>{
  if(a==='adminCase'&&qhRole==='data'){let p=byId(+k);if(p){nextRec(p);render(true)}return}
  if(a==='exportOpen'){qhOpenExport();return}
  if(a==='exportDownload'){qhDownloadExport();return}
- if(a==='docTab'&&qhRole==='doctor'&&qhDoctor()){qhDocTab=k;render();return}
+ if(a==='docTab'&&qhRole==='doctor'&&qhDoctor()){qhDocTab=k;refreshRecords();return}
  if(a==='docClear'&&qhRole==='doctor'&&qhDoctor()){qhDocFilter='all';qhDocSearch='';render();$('#qhDocSearch')?.focus({preventScroll:true});return}
  if(a==='docNew'&&qhRole==='doctor'&&qhDoctor()){qhOpenCreate();return}
  if(a==='docEdit'&&qhRole==='doctor'&&qhDoctor()){qhOpenCreate(byId(+k));return}
@@ -2628,11 +2683,10 @@ document.addEventListener('input',e=>{
  if(el.dataset.medRow!==undefined&&qhRole==='doctor'&&section==='med'){
  const x=qhMedDraft[+el.dataset.medRow];if(x&&qhMedFields.some(f=>f[0]===el.dataset.medField))x[el.dataset.medField]=el.value;if($('#qhMedConfirm'))$('#qhMedConfirm').checked=false;
  }
- if(el.id==='qhRankSearch'){qhRankSearch=el.value;let target=el.selectionStart;render();$('#qhRankSearch')?.focus();try{$('#qhRankSearch').setSelectionRange(target,target)}catch{}}
 });
 document.addEventListener('change',async e=>{
  const el=e.target;
- if(el.id==='qhDocFilter'&&qhRole==='doctor'){qhDocFilter=el.value;render();return}
+ if(el.id==='qhDocFilter'&&qhRole==='doctor'){qhDocFilter=el.value;qhRefreshDocResults();return}
  if(el.id==='qhMedPatient'&&qhRole==='doctor'){qhLoadMed(+el.value);render()}
  if(el.id==='qhUsageDay'&&qhRole==='patient'){let p=qhBoundPatient();if(p&&/^\d{4}-\d{2}-\d{2}$/.test(el.value)&&el.value<=todayRec){qhUsageDay=el.value;render()}else toast('请选择有效日期')}
  if(el.id==='qhPatientFile'&&qhRole==='data'){let f=el.files[0];if(!f)return;try{let sheets=await readClinicFile(f);let tab=sheets.find(s=>s.rows.some(r=>qhImportHeader.every((k,i)=>String(r[i]??'').trim()===k)));if(!tab)throw Error('没有找到患者档案模板表头');qhStagePatientRows(tab.rows)}catch(err){let box=$('#qhPatientPreview');if(box)box.textContent=err.message;const b=$('[data-qh="patientApply"]');if(b)b.disabled=true;qhPatientImport=null}}
@@ -2643,7 +2697,7 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='qhMatchForm'){
  let doc=e.target.dataset.role==='doctor',role=doc?'doctor':'patient';
  if(qhRole!==role)return;
- if(qhMatch(role,$('#qhMatchId').value,$('#qhMatchName').value,$('#qhMatchCode').value)){section=qhDefaults[role];render(true);toast('匹配成功，已进入对应端')}else $('#qhMatchError').textContent='未匹配到有效档案，已记录待核对，不展示其他档案。';return}
+ if(qhMatch(role,$('#qhMatchId').value,$('#qhMatchName').value,$('#qhMatchCode').value)){section=qhDefaults[role];render(true);toast(doc?'已进入医生端':'已进入患者端')}else $('#qhMatchError').textContent='未匹配到有效档案，已记录待核对，不展示其他档案。';return}
  if(e.target.id==='qhDoctorNew'&&qhRole==='data'){let id=$('#qhNewDoctorId').value.trim().toUpperCase();if(!/^DR-\d{3,6}$/.test(id)||qhState.doctors.some(x=>x.id===id))throw Error('请输入未重复的 DR- 开头虚构工号');qhState.doctors.push(qhDocRecord(id.slice(3),$('#qhNewDoctorDept').value));render();toast('已新增模拟医生');return}
  if(e.target.id==='qhTaskForm'&&qhRole==='data'){let patient=+$('#qhTaskPatient').value,day=$('#qhTaskDate').value,owner=$('#qhTaskOwner').value,reason=$('#qhTaskReason').value;if(!byId(patient)||!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('请选择患者与日期');qhState.plans.push({id:'T'+Date.now(),patient,day,owner,reason,done:false});render();toast('已创建模拟联系计划');return}
  }catch(err){const er=e.target.id==='qhMatchForm'?$('#qhMatchError'):e.target.id==='qhDoctorNew'?$('#qhDoctorNewError'):null;if(er)er.textContent=err.message;else toast(err.message)}
@@ -2699,8 +2753,8 @@ function v30MigratePatients(){
 function v30OperationalSummary(){
  const tasks=list.flatMap(p=>p.rec.followTasks||[]),courses=list.flatMap(p=>p.rec.courses||[]);
  const countDone=tasks.filter(t=>t.state==='done'||t.status==='done'||t.done===true).length;
- const pending=tasks.length-countDone,used=courses.reduce((n,c)=>n+(c.sessions||[]).filter(x=>!x.voided).length,0),bought=courses.reduce((n,c)=>n+(Number(c.purchased)||0),0);
- return '<section class="box qh-pane"><div class="rFlex"><div><h2>疗程与项目回访概览</h2><p>按已登记的疗程和独立任务统计；不影响服务分级及临床优先级。</p></div>'+btn('section:v30tasks','查看项目回访','outline')+'</div><div class="qh-stats"><div class="box"><small>登记疗程</small><strong>'+courses.length+'</strong></div><div class="box"><small>疗程已做 / 购买</small><strong>'+used+' / '+bought+'</strong></div><div class="box"><small>待处理项目回访</small><strong>'+pending+'</strong></div><div class="box"><small>独立完成任务</small><strong>'+countDone+'</strong></div></div></section>';
+ const pending=tasks.length-countDone,used=courses.reduce((n,c)=>n+v30CourseUsed(c),0),bought=courses.reduce((n,c)=>n+(Number(c.purchased)||0),0);
+ return '<section class="box qh-pane qh-course-summary"><div class="rFlex"><div><h2>疗程与项目回访概览</h2><p>按已登记的疗程和独立任务统计；不影响服务分级及临床优先级。</p></div>'+btn('section:v30tasks','查看项目回访','outline')+'</div><div class="qh-stats"><div class="box"><small>登记疗程</small><strong>'+courses.length+'</strong></div><div class="box"><small>疗程已做 / 购买</small><strong>'+used+' / '+bought+'</strong></div><div class="box"><small>待处理项目回访</small><strong>'+pending+'</strong></div><div class="box"><small>独立完成任务</small><strong>'+countDone+'</strong></div></div></section>';
 }
 function v30LegacyQueue(editable){
  const entries=[];
@@ -2712,13 +2766,18 @@ function v30LegacyQueue(editable){
    entries.push({p,kind:label,due:p.next?p.next.replace('T',' '):'尚未排期',tone:p.urgent?'priority':day<todayRec&&day?'late':'retry'});
   }else if(p.urgent&&!p.modes?.length)entries.push({p,kind:'需要优先处理',due:'医生标记',tone:'priority'});
  }
- return '<section class="box qh-pane"><div class="rFlex"><div><h2>常规随访与电话待办</h2><p class="qh-muted">原有人工复核单独保留，项目回访任务不会被文字回复或电话操作批量完成。</p></div>'+(editable?btn('section:work','进入人工复核','outline'):btn('section:tasks','后台随访任务','outline'))+'</div><div class="qh-tablewrap"><table class="qh-table"><thead><tr><th>患者</th><th>分类</th><th>安排时间</th><th>负责医生</th>'+ (editable?'<th>操作</th>':'')+'</tr></thead><tbody>'+entries.map(({p,kind,due,tone})=>'<tr><td>'+h(p.name)+' · '+h(code(p))+'</td><td><span class="v30legacy-tag v30legacy-'+tone+'">'+h(kind)+'</span></td><td>'+h(due)+'</td><td>'+h(p.rec.owner)+'</td>'+(editable?'<td>'+qhButton('docReview:'+p.id,'人工复核','outline')+'</td>':'')+'</tr>').join('')+'</tbody></table>'+(entries.length?'':'<p class="empty">暂无常规随访待办</p>')+'</div></section>';
+ return '<section class="box qh-pane"><div class="rFlex"><div><h2>常规随访与电话待办</h2><p class="qh-muted">原有人工复核单独保留，项目回访任务不会被文字回复或电话操作批量完成。</p></div>'+(editable?btn('section:work','进入人工复核','outline'):btn('section:tasks','后台随访任务','outline'))+'</div><div class="qh-tablewrap"><table class="qh-table qh-legacy-table"><thead><tr><th>患者</th><th>分类</th><th>安排时间</th><th>负责医生</th>'+ (editable?'<th>操作</th>':'')+'</tr></thead><tbody>'+entries.map(({p,kind,due,tone})=>'<tr><td>'+h(p.name)+' · '+h(code(p))+'</td><td><span class="v30legacy-tag v30legacy-'+tone+'">'+h(kind)+'</span></td><td>'+h(due)+'</td><td>'+h(p.rec.owner)+'</td>'+(editable?'<td>'+qhButton('docReview:'+p.id,'人工复核','outline')+'</td>':'')+'</tr>').join('')+'</tbody></table>'+(entries.length?'':'<p class="empty">暂无常规随访待办</p>')+'</div></section>';
 }
 
 
 // V3.0: explicitly verified course entitlements, independent of payments and project mark/count.
 function v30CourseList(p){return Array.isArray(p?.rec?.courses)?p.rec.courses:[]}
-function v30CourseUsed(c){return (c.sessions||[]).filter(s=>!s.voided).length}
+function courseUnits(s){return s.count??1}
+function courseCountField(c,s){
+ const current=s?courseUnits(s):0;
+ return '<div class="tx-step-field">当日使用次数'+usageStepper(v30CourseRemaining(c)+current,current||1)+'</div>'
+}
+function v30CourseUsed(c){return (c.sessions||[]).reduce((n,s)=>n+(s.voided?0:courseUnits(s)),0)}
 function v30CourseRemaining(c){return Math.max(0,c.purchased-v30CourseUsed(c))}
 function v30CourseValidDay(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return false;let t=Date.parse(v+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===v}
 function v30CourseDayDiff(a,b){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000)}
@@ -2729,13 +2788,13 @@ function v30CourseMonthEnd(day,months){
  return new Date(Date.UTC(y,m-1+months,Math.min(d,last))).toISOString().slice(0,10)
 }
 function v30CourseStatus(c,now=todayRec){
- const remaining=v30CourseRemaining(c),left=v30CourseDayDiff(c.expires,now),tags=[];
+ const remaining=v30CourseRemaining(c),left=c.expires?v30CourseDayDiff(c.expires,now):Infinity,tags=[];
  if(now<c.start)tags.push({name:'未到生效日',cls:'neutral'});
  if(remaining===0)tags.push({name:'次数已用完',cls:'neutral'});
  else if(remaining<=2)tags.push({name:'仅剩 '+remaining+' 次',cls:'warn'});
  if(left<0)tags.push({name:'已到期',cls:'bad'});
  else if(left<=30)tags.push({name:left===0?'今日到期':left+' 天后到期',cls:'warn'});
- if(!tags.length)tags.push({name:'有效期内',cls:'ok'});
+ if(!tags.length)tags.push({name:c.expires?'有效期内':'按次使用',cls:'ok'});
  return tags
 }
 function v30CourseCatalog(){return htData.filter(x=>Number.isInteger(Number(x.count))&&Number(x.count)>1)}
@@ -2744,10 +2803,10 @@ function v30CourseItemId(key){return catalogue.flatMap(x=>x.items||[]).find(i=>i
 function v30CourseActor(){return qhDoctor()?.name||'演示医生'}
 function v30CourseNow(){return currentTime()}
 function v30CourseCanEdit(){return qhRole==='doctor'&&!!qhDoctor()}
-function v30CourseCheckParams(v){
+function v30CourseCheckParams(v,allowOpen=false){
  let purchased=Number(v.purchased),start=String(v.start||''),expires=String(v.expires||'');
  if(!Number.isInteger(purchased)||purchased<1||purchased>999)throw Error('购买次数请填写 1–999 的整数');
- if(!v30CourseValidDay(start)||!v30CourseValidDay(expires)||expires<start)throw Error('请填写有效的生效日和到期日，到期日不能早于生效日');
+ if(!v30CourseValidDay(start)||((!allowOpen||expires)&&(!v30CourseValidDay(expires)||expires<start)))throw Error('请填写有效的生效日和到期日，到期日不能早于生效日');
  return {purchased,start,expires};
 }
 function v30CourseMake(p,row,v,doctor,at){
@@ -2757,13 +2816,14 @@ function v30CourseMake(p,row,v,doctor,at){
  let n=1;while(existing.some(c=>c.id==='C-'+p.id+'-'+n))n++;
  const c={id:'C-'+p.id+'-'+n,itemId:v30CourseItemId(row.key),catalogKey:row.key,title:row.name,group:row.group,...cfg,doctor,createdAt:at,sessions:[],edits:[]};
  (p.rec.courses??=[]).push(c);
+ const item=itemFor(c.itemId);if(item)linkTreatment(p,catalogue.find(g=>g.items.includes(item)),item);
  return c
 }
 function v30CourseAmend(c,v,reason,doctor,at,otherCourses=[]){
- const cfg=v30CourseCheckParams(v);
+ const cfg=v30CourseCheckParams(v,!!c.orderId);
  if(!String(reason||'').trim())throw Error('更正必须填写原因');
  if(cfg.purchased<v30CourseUsed(c))throw Error('购买次数不能少于已核销次数');
- if((c.sessions||[]).some(s=>!s.voided&&(s.date<cfg.start||s.date>cfg.expires)))throw Error('新有效期不能排除已经核销的有效记录');
+ if((c.sessions||[]).some(s=>!s.voided&&(s.date<cfg.start||cfg.expires&&s.date>cfg.expires)))throw Error('新有效期不能排除已经核销的有效记录');
  if(otherCourses.some(x=>x.id!==c.id&&x.catalogKey===c.catalogKey&&x.start===cfg.start))throw Error('同套餐、同生效日的其他疗程已存在');
  if(['purchased','start','expires'].every(k=>cfg[k]===c[k]))throw Error('没有需要修改的内容');
  const previous={purchased:c.purchased,start:c.start,expires:c.expires};
@@ -2771,26 +2831,28 @@ function v30CourseAmend(c,v,reason,doctor,at,otherCourses=[]){
  Object.assign(c,cfg)
 }
 function v30CourseCheckSessionDate(c,date,now,ignoreId=null){
- if(!v30CourseValidDay(date)||date<c.start||date>c.expires||date>now)throw Error('治疗日期必须处于该疗程有效期内，且不能是未来日期');
+ if(!v30CourseValidDay(date)||date<c.start||(c.expires&&date>c.expires)||date>now)throw Error('治疗日期必须处于该疗程有效期内，且不能是未来日期');
  if((c.sessions||[]).some(s=>!s.voided&&s.id!==ignoreId&&s.date===date))throw Error('本疗程当天已有核销记录，为避免重复扣减请查看或更正原记录');
 }
-function v30CourseRecordSession(c,date,note,doctor,at,now=todayRec){
+function v30CourseRecordSession(c,date,note,doctor,at,now=todayRec,count=1){
+ if(!Number.isInteger(count)||count<1||count>v30CourseRemaining(c))throw Error("请按剩余次数核销");
  if(v30CourseRemaining(c)<=0)throw Error('剩余次数为 0，不允许继续核销');
  v30CourseCheckSessionDate(c,date,now);
  let n=1;while((c.sessions||[]).some(s=>s.id==='S-'+c.id+'-'+n))n++;
- const session={id:'S-'+c.id+'-'+n,date,recordedAt:at,doctor,note:String(note||'').trim(),voided:false,voidReason:'',edits:[]};
+ const session={id:'S-'+c.id+'-'+n,date,count,recordedAt:at,doctor,note:String(note||'').trim(),voided:false,voidReason:'',edits:[]};
  (c.sessions??=[]).push(session);
  return session
 }
-function v30CourseCorrectSession(c,s,date,note,reason,doctor,at,now=todayRec){
+function v30CourseCorrectSession(c,s,date,note,reason,doctor,at,now=todayRec,count=s?.count??1){
  if(!s||s.voided)throw Error('已作废记录不能更正');
  if(!String(reason||'').trim())throw Error('更正必须填写原因');
  v30CourseCheckSessionDate(c,date,now,s.id);
  note=String(note||'').trim();
- if(s.date===date&&s.note===note)throw Error('没有需要修改的内容');
+ if(!Number.isInteger(count)||count<1||count>v30CourseRemaining(c)+courseUnits(s))throw Error("请核对使用次数");
+ if(s.date===date&&s.note===note&&count===courseUnits(s))throw Error('没有需要修改的内容');
  const previous={...s,edits:[...(s.edits||[])]};
- (s.edits??=[]).push({at,doctor,reason:String(reason).trim(),previous:{date:s.date,note:s.note},next:{date,note}});
- s.date=date;s.note=note;
+ (s.edits??=[]).push({at,doctor,reason:String(reason).trim(),previous:{date:s.date,note:s.note,count:courseUnits(s)},next:{date,note,count}});
+ s.date=date;s.note=note;s.count=count;
  return previous
 }
 function v30CourseVoidSession(c,s,reason,doctor,at){
@@ -2827,31 +2889,31 @@ function v30CourseProgress(c){
  const used=v30CourseUsed(c),left=v30CourseRemaining(c),percent=Math.max(0,Math.min(100,Math.round(used/Math.max(1,c.purchased)*100)));
  return '<div class="v30CourseStats"><div><small>购买次数</small><b>'+h(c.purchased)+'</b></div><div><small>已核销</small><b>'+h(used)+'</b></div><div><small>剩余</small><b>'+h(left)+'</b></div></div><div class="v30CourseProgress"><span style="width:'+percent+'%" role="presentation"></span></div><small class="v30CourseProgressText">已完成 '+h(used)+' / '+h(c.purchased)+' 次 · 剩余 '+h(left)+' 次</small>'
 }
-function v30CourseDates(c){return '<div class="v30CourseDates"><span>生效日期 <b>'+h(c.start)+'</b></span><span>到期日期 <b>'+h(c.expires)+'</b></span></div>'}
+function v30CourseDates(c){return '<div class="v30CourseDates"><span>生效日期 <b>'+h(c.start)+'</b></span><span>到期日期 <b>'+h(c.expires||'不限')+'</b></span>'+(c.orderId?'<span>组合单 #'+c.orderId+'</span>':'')+'</div>'}
 function v30CoursePanel(p,editable=false){
  if(!p)return '<p class="empty">暂无患者档案</p>';
  const courses=v30CourseList(p),can=editable&&v30CourseCanEdit(),used=courses.reduce((n,c)=>n+v30CourseUsed(c),0),remain=courses.reduce((n,c)=>n+v30CourseRemaining(c),0);
- return '<section class="v30CoursePanel" aria-label="疗程管理"><div class="v30CourseHead"><div><h3>疗程与剩余次数</h3><small>按已核实的疗程及每次治疗日期记录核销 · 不自动入账或影响医疗优先级</small></div>'+ (can?v30CourseAction('add',p,null,null,'登记疗程','primary'):'<span class="v30CourseReadonly">只读</span>')+'</div><div class="v30CourseTop"><span>已登记疗程 <b>'+courses.length+'</b></span><span>累计核销 <b>'+used+'</b></span><span>账面剩余 <b>'+remain+'</b></span></div><p class="v30CourseInfo">提醒条件：剩余不超过 2 次或距到期不超过 30 天（仅管理提醒，不代表医生推荐的治疗间隔）。已到期或未生效的账面剩余不等于当前可用。日期及购买次数以实际凭证和医护核对为准。</p>'+
- (courses.length?courses.map(c=>'<article class="v30CourseCard"><div class="v30CourseHead"><div><h4>'+h(c.title)+'</h4><div class="v30CourseTags">'+v30CourseTags(c)+'</div></div>'+(can?'<div class="v30CourseButtons">'+v30CourseAction('session',p,c,null,'核销 1 次','primary')+v30CourseAction('edit',p,c,null,'更正疗程')+'</div>':'')+'</div>'+v30CourseProgress(c)+v30CourseDates(c)+'<details class="v30CourseDetail" open><summary>每次治疗记录（'+(c.sessions||[]).length+' 条，含作废记录）</summary>'+v30CourseSessions(p,c,can)+'</details>'+((c.edits||[]).length?'<details class="v30CourseDetail"><summary>疗程更正记录（'+c.edits.length+'）</summary><ul class="v30CourseAudit">'+c.edits.map(v=>'<li>'+h(v.at)+' · '+h(v.doctor)+'：'+h(v.reason)+'　'+h(v.previous.purchased)+'次 / '+h(v.previous.start)+' 至 '+h(v.previous.expires)+' → '+h(v.next.purchased)+'次 / '+h(v.next.start)+' 至 '+h(v.next.expires)+'</li>').join('')+'</ul></details>':'')+'</article>').join(''):'<div class="v30CourseEmpty"><b>尚未登记疗程</b><p>登记前请核实患者实际购买的套餐、次数和有效期。价目表仅用于选择项目，不代表该患者购买过此套餐。</p></div>')+'</section>'
+ return '<section class="v30CoursePanel" aria-label="疗程管理"><div class="v30CourseHead"><div><h3>疗程与剩余次数</h3><small>组合消费记一笔收款。后续点「核销」，不会重复收款。</small></div>'+ (can?'<div class="v30CourseButtons">'+comboButton(p,true)+v30CourseAction('add',p,null,null,'登记疗程')+'</div>':'<span class="v30CourseReadonly">只读</span>')+'</div>'+comboSummary(p)+(courses.some(c=>c.orderId)?'<h4 style="margin:8px 0 0">全部疗程汇总（含历史疗程）</h4>':'')+'<div class="v30CourseTop"><span>已登记疗程 <b>'+courses.length+'</b></span><span>累计核销 <b>'+used+'</b></span><span>账面剩余 <b>'+remain+'</b></span></div><p class="v30CourseInfo">提醒条件：剩余不超过 2 次或距到期不超过 30 天（仅管理提醒，不代表医生推荐的治疗间隔）。已到期或未生效的账面剩余不等于当前可用。日期及购买次数以实际凭证和医护核对为准。</p>'+
+ (courses.length?courses.map(c=>'<article class="v30CourseCard"><div class="v30CourseHead"><div><h4>'+h(c.title)+'</h4><div class="v30CourseTags">'+v30CourseTags(c)+'</div></div>'+(can?'<div class="v30CourseButtons">'+(v30CourseRemaining(c)>0?v30CourseAction('session',p,c,null,'核销','primary'):'')+v30CourseAction('edit',p,c,null,'更正疗程')+'</div>':'')+'</div>'+v30CourseProgress(c)+v30CourseDates(c)+'<details class="v30CourseDetail" open><summary>每次治疗记录（'+(c.sessions||[]).length+' 条，含作废记录）</summary>'+v30CourseSessions(p,c,can)+'</details>'+((c.edits||[]).length?'<details class="v30CourseDetail"><summary>疗程更正记录（'+c.edits.length+'）</summary><ul class="v30CourseAudit">'+c.edits.map(v=>'<li>'+h(v.at)+' · '+h(v.doctor)+'：'+h(v.reason)+'　'+h(v.previous.purchased)+'次 / '+h(v.previous.start)+' 至 '+h(v.previous.expires)+' → '+h(v.next.purchased)+'次 / '+h(v.next.start)+' 至 '+h(v.next.expires)+'</li>').join('')+'</ul></details>':'')+'</article>').join(''):'<div class="v30CourseEmpty"><b>尚未登记疗程</b><p>登记前请核实患者实际购买的套餐、次数和有效期。价目表仅用于选择项目，不代表该患者购买过此套餐。</p></div>')+'</section>'
 }
 function v30CourseSessions(p,c,editable){
  const sessions=[...(c.sessions||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
  if(!sessions.length)return '<p class="v30CourseInfo">尚无核销记录，首次核销后这里显示治疗日期。</p>';
- return '<div class="v30CourseTableWrap"><table class="qh-table v30CourseTable"><thead><tr><th>治疗日期</th><th>状态 / 医护</th><th>记录时间</th>'+(editable?'<th>内部备注 / 更正</th><th>操作</th>':'')+'</tr></thead><tbody>'+sessions.map(s=>'<tr><td>'+h(s.date)+'</td><td>'+ (s.voided?'<span class="v30CourseTag neutral">已作废</span>':'<span class="v30CourseTag ok">已核销</span>')+'<small>'+h(s.doctor)+'</small></td><td>'+h(s.recordedAt)+'</td>'+(editable?'<td>'+h(s.note||'—')+(s.voided?'<small>作废原因：'+h(s.voidReason)+'</small>':'')+((s.edits||[]).length?'<details><summary>更正记录 '+s.edits.length+' 条</summary><ul class="v30CourseAudit">'+s.edits.map(e=>'<li>'+h(e.at)+' · '+h(e.doctor)+'：'+h(e.reason)+'（原日期 '+h(e.previous.date||'—')+' → '+h(e.next.date||'—')+'；原备注 '+h(e.previous.note||'—')+' → '+h(e.next.note||'—')+'）</li>').join('')+'</ul></details>':'')+'</td><td>'+(s.voided?'—':'<div class="v30CourseButtons">'+v30CourseAction('correct',p,c,s,'更正')+v30CourseAction('void',p,c,s,'作废','outline')+'</div>')+'</td>':'')+'</tr>').join('')+'</tbody></table></div>'
+ return '<div class="v30CourseTableWrap"><table class="qh-table v30CourseTable"><thead><tr><th>治疗日期</th><th>状态 / 医护</th><th>记录时间</th>'+(editable?'<th>内部备注 / 更正</th><th>操作</th>':'')+'</tr></thead><tbody>'+sessions.map(s=>'<tr><td>'+h(s.date)+'<small>'+courseUnits(s)+' 次</small></td><td>'+ (s.voided?'<span class="v30CourseTag neutral">已作废</span>':'<span class="v30CourseTag ok">已核销</span>')+'<small>'+h(s.doctor)+'</small></td><td>'+h(s.recordedAt)+'</td>'+(editable?'<td>'+h(s.note||'—')+(s.voided?'<small>作废原因：'+h(s.voidReason)+'</small>':'')+((s.edits||[]).length?'<details><summary>更正记录 '+s.edits.length+' 条</summary><ul class="v30CourseAudit">'+s.edits.map(e=>'<li>'+h(e.at)+' · '+h(e.doctor)+'：'+h(e.reason)+'（原日期 '+h(e.previous.date||'—')+' → '+h(e.next.date||'—')+'；原备注 '+h(e.previous.note||'—')+' → '+h(e.next.note||'—')+'）</li>').join('')+'</ul></details>':'')+'</td><td>'+(s.voided?'—':'<div class="v30CourseButtons">'+v30CourseAction('correct',p,c,s,'更正')+v30CourseAction('void',p,c,s,'作废','outline')+'</div>')+'</td>':'')+'</tr>').join('')+'</tbody></table></div>'
 }
 function v30CoursePatient(p){
  const courses=v30CourseList(p);
- return '<section class="v30CoursePatient" aria-label="我的疗程"><div class="v30CourseHead"><h3>我的疗程</h3><small>'+courses.length+' 个疗程</small></div>'+
+ return '<section class="v30CoursePatient" aria-label="我的疗程"><div class="v30CourseHead"><h3>我的疗程</h3><small>'+courses.length+' 个疗程</small></div>'+comboSummary(p,true)+
  (courses.length?courses.map(c=>'<article class="v30CourseCard v30CourseCompact"><h4>'+h(c.title)+'</h4><div class="v30CourseTags">'+v30CourseTags(c)+'</div>'+v30CourseProgress(c)+v30CourseDates(c)+
- (c.sessions?.some(s=>!s.voided)?'<details class="v30CourseDetail"><summary>查看已核销治疗日期</summary><ul class="v30CoursePatientDates">'+c.sessions.filter(s=>!s.voided).sort((a,b)=>b.date.localeCompare(a.date)).map(s=>'<li>'+h(s.date)+' · 已核销</li>').join('')+'</ul></details>':'<small class="v30CourseProgressText">暂无已核销记录</small>')+'</article>').join(''):'<p class="v30CourseInfo">暂未登记已购疗程；如已购买，请与医生核实。</p>')+'<small class="v30CourseProgressText">仅显示已确认的有效期和次数；已到期的剩余次数不代表可立即使用，也不代表医生建议的治疗安排。</small></section>'
+ (c.sessions?.some(s=>!s.voided)?'<details class="v30CourseDetail"><summary>查看已核销治疗日期</summary><ul class="v30CoursePatientDates">'+c.sessions.filter(s=>!s.voided).sort((a,b)=>b.date.localeCompare(a.date)).map(s=>'<li>'+h(s.date)+' · 已核销 '+courseUnits(s)+' 次</li>').join('')+'</ul></details>':'<small class="v30CourseProgressText">暂无已核销记录</small>')+'</article>').join(''):'<p class="v30CourseInfo">暂未登记已购疗程；如已购买，请与医生核实。</p>')+'<small class="v30CourseProgressText">仅显示已确认的有效期和次数；已到期的剩余次数不代表可立即使用，也不代表医生建议的治疗安排。</small></section>'
 }
 function v30CourseExport(rows){
- const a=[['档案号','患者称呼','疗程编号','项目编码','价目项目','类别','购买次数','已核销次数','剩余次数','生效日期','到期日期','状态','登记医生','登记时间','疗程更正记录']]; 
- const b=[['档案号','患者称呼','疗程编号','价目项目','核销编号','治疗日期','状态','登记医生','登记时间','内部备注','作废原因','作废时间','作废者','核销更正记录']];
+ const a=[['档案号','患者称呼','疗程编号','项目编码','价目项目','类别','购买次数','已核销次数','剩余次数','生效日期','到期日期','状态','登记医生','登记时间','疗程更正记录','组合消费单号']];
+ const b=[['档案号','患者称呼','疗程编号','价目项目','核销编号','治疗日期','核销次数','状态','登记医生','登记时间','内部备注','作废原因','作废时间','作废者','核销更正记录']];
  const audit=e=>(e||[]).map(v=>v.at+' '+v.doctor+' '+v.reason+' '+JSON.stringify(v.previous)+' → '+JSON.stringify(v.next)).join('\n');
  for(const p of rows)for(const c of v30CourseList(p)){
-  a.push([code(p),p.name,c.id,c.catalogKey,c.title,c.group,c.purchased,v30CourseUsed(c),v30CourseRemaining(c),c.start,c.expires,v30CourseStatus(c).map(t=>t.name).join('；'),c.doctor,c.createdAt,audit(c.edits)]);
-  for(const s of c.sessions||[])b.push([code(p),p.name,c.id,c.title,s.id,s.date,s.voided?'已作废':'已核销',s.doctor,s.recordedAt,s.note||'',s.voidReason||'',s.voidedAt||'',s.voidedBy||'',audit(s.edits)])
+  a.push([code(p),p.name,c.id,c.catalogKey,c.title,c.group,c.purchased,v30CourseUsed(c),v30CourseRemaining(c),c.start,c.expires||'不限',v30CourseStatus(c).map(t=>t.name).join('；'),c.doctor,c.createdAt,audit(c.edits),c.orderId||'']);
+  for(const s of c.sessions||[])b.push([code(p),p.name,c.id,c.title,s.id,s.date,courseUnits(s),s.voided?'已作废':'已核销',s.doctor,s.recordedAt,s.note||'',s.voidReason||'',s.voidedAt||'',s.voidedBy||'',audit(s.edits)])
  }
  return [['疗程管理',a],['疗程核销记录',b]]
 }
@@ -2878,35 +2940,36 @@ function v30CourseDialog(action,p,c,s){
  }else if(action==='edit'&&c){
   title='更正疗程权益';submit='保存更正';
   body='<div class="hint">'+h(c.title)+' · 已核销 '+v30CourseUsed(c)+' 次。不得减少至已核销次数以下，既有记录保留。</div>'+
-   wrap('购买次数'+input('purchased','number',c.purchased,'min="'+Math.max(1,v30CourseUsed(c))+'" max="999" step="1" required'))+'<div class="rpair">'+wrap('生效日期'+input('start','date',c.start,'required'))+wrap('到期日期'+input('expires','date',c.expires,'required'))+'</div>'+
+   wrap('购买次数'+input('purchased','number',c.purchased,'min="'+Math.max(1,v30CourseUsed(c))+'" max="999" step="1" required'))+'<div class="rpair">'+wrap('生效日期'+input('start','date',c.start,'required'))+wrap('到期日期'+input('expires','date',c.expires,c.orderId?'':'required'))+'</div>'+
    wrap('更正原因（必填）'+text('reason'))+confirm('确认更正原疗程，不修改实际消费流水');
  }else if(action==='session'&&c){
   if(v30CourseRemaining(c)<=0){toast('该疗程剩余次数为 0，不能继续核销');return}
   if(todayRec<c.start){toast('该疗程尚未生效，不能核销');return}
-  title='核销一次已完成治疗';submit='确认核销 1 次';
-  const max=todayRec<c.expires?todayRec:c.expires;let date=max;
-  body='<div class="hint">'+h(c.title)+' · 剩余 '+v30CourseRemaining(c)+' 次。此次保存仅扣减 1 次，请核实实际治疗已发生。当天同一疗程只允许一条有效记录。</div>'+
+  title='核销已完成治疗';submit='确认核销';
+  const max=!c.expires||todayRec<c.expires?todayRec:c.expires;let date=max;
+  body='<div class="hint">'+h(c.title)+' · 剩余 '+v30CourseRemaining(c)+' 次。同一天的次数请合并登记，已登记可点「更正」调整。</div>'+
   wrap('实际治疗日期'+input('date','date',date,'min="'+h(c.start)+'" max="'+h(max)+'" required'))+
-  wrap('内部备注（选填）'+text('note'))+confirm('医生确认该日期已完成 1 次治疗，且未重复登记');
+  courseCountField(c)+visitPicker(c.itemId,date)+wrap('内部备注（选填）'+text('note'))+confirm('医生确认该日期已完成所选次数的治疗，且未重复登记');
  }else if(action==='correct'&&c&&s){
   title='更正核销记录';submit='确认更正';
-  body='<div class="hint">'+h(c.title)+' · 原日期 '+h(s.date)+'。保留原始记录及更正审计，不重复扣减。</div>'+
-   wrap('实际治疗日期'+input('date','date',s.date,'min="'+h(c.start)+'" max="'+h(todayRec<c.expires?todayRec:c.expires)+'" required'))+
-   wrap('内部备注（选填）'+text('note',s.note))+
+  body='<div class="hint">'+h(c.title)+' · 原日期 '+h(s.date)+' · 原核销 '+courseUnits(s)+' 次。更正后按差额调整剩余次数。</div>'+
+   wrap('实际治疗日期'+input('date','date',s.date,'min="'+h(c.start)+'" max="'+h(!c.expires||todayRec<c.expires?todayRec:c.expires)+'" required'))+
+   courseCountField(c,s)+wrap('内部备注（选填）'+text('note',s.note))+
    wrap('更正原因（必填）'+text('reason'))+confirm('已核实更正，相关已生成的回访任务需要重新核对');
  }else if(action==='void'&&c&&s){
   title='作废误登记核销记录';submit='确认作废';
-  body='<div class="hint">'+h(c.title)+' · '+h(s.date)+'。作废后返还 1 次疗程权益，原记录与原因仍保留，不自动撤销已完成回访任务或退款。</div>'+
+  body='<div class="hint">'+h(c.title)+' · '+h(s.date)+'。作废后返还 '+courseUnits(s)+' 次疗程权益，原记录与原因仍保留，不自动撤销已完成回访任务或退款。</div>'+
    wrap('作废原因（必填）'+text('reason'))+confirm('仅作废确认有误的核销记录，并核对相关回访任务');
  }else return;
  pop(title+' · '+h(p.name),' <form class="qh-form v30CourseForm" id="v30CourseForm" data-action="'+h(action)+'" data-pid="'+h(p.id)+'" data-cid="'+h(c?.id||'')+'" data-sid="'+h(s?.id||'')+'">'+body+'<p class="v30CourseError qh-error" role="alert"></p><div class="v30CourseButtons">'+btn('close','取消','outline')+'<button class="primary" type="submit">'+h(submit)+'</button></div></form>','rpop')
 }
 function v30CourseGet(p,id){return v30CourseList(p).find(c=>c.id===id)}
 function v30CourseSessionGet(c,id){return (c?.sessions||[]).find(s=>s.id===id)}
-function v30CourseHandleHook(p,c,s,prev=null){
+function v30CourseHandleHook(p,c,s,prev=null,plan){
+ comboSyncItem(p,c,s,prev);
  try {
   if(prev!==null){if(typeof v30TaskOnCourseCorrection==='function')v30TaskOnCourseCorrection(p,c,s,prev);return '已保存，请医生核对原回访安排'}
-  if(typeof v30TaskOnCourseSession==='function')v30TaskOnCourseSession(p,c,s);
+  if(typeof v30TaskOnCourseSession==='function')v30TaskOnCourseSession(p,c,s,plan);
   return '已保存疗程核销记录'
  }catch(error){return '疗程记录已保存，回访任务未能同步；请人工核对'}
 }
@@ -2939,12 +3002,13 @@ document.addEventListener('submit',e=>{
    v30CourseAmend(c,payload,payload.reason,doctor,at,v30CourseList(p));
    profileLog(p,'更正疗程权益',c.title+' · '+payload.reason);message='疗程权益已更正'
   }else if(action==='session'&&c){
-   const newSession=v30CourseRecordSession(c,payload.date,payload.note,doctor,at);
-   profileLog(p,'疗程核销',c.title+' · '+newSession.date+' · 核销 1 次');
-   message=v30CourseHandleHook(p,c,newSession)
+   if(c.orderId&&comboHasSession(p,c.itemId,payload.date))throw Error('此项目当天已有治疗记录，请勿重复核销');
+   const plan=readVisit(f),newSession=v30CourseRecordSession(c,payload.date,payload.note,doctor,at,todayRec,Number(payload.count));
+   profileLog(p,'疗程核销',c.title+' · '+newSession.date+' · 核销 '+newSession.count+' 次');
+   message=v30CourseHandleHook(p,c,newSession,null,plan)
   }else if(action==='correct'&&c&&s){
-   const previous=v30CourseCorrectSession(c,s,payload.date,payload.note,payload.reason,doctor,at);
-   profileLog(p,'更正疗程核销记录',c.title+' · '+previous.date+' → '+s.date+' · '+payload.reason);
+   const previous=v30CourseCorrectSession(c,s,payload.date,payload.note,payload.reason,doctor,at,todayRec,Number(payload.count));
+   profileLog(p,'更正疗程核销记录',c.title+' · '+previous.date+' '+courseUnits(previous)+' 次 → '+s.date+' '+courseUnits(s)+' 次 · '+payload.reason);
    message=v30CourseHandleHook(p,c,s,previous)
   }else if(action==='void'&&c&&s){
    const previous=v30CourseVoidSession(c,s,payload.reason,doctor,at);
@@ -2961,15 +3025,14 @@ const v30TaskMethods={text:'文字反馈',photo:'拍照反馈',phone:'电话回�
 const v30TaskPhotos={none:'不要求',one:'至少一张合格示意照片',three:'正面＋左侧＋右侧'};
 const v30TaskGroups=[['priority','🔴 需要优先处理'],['late','🟠 已逾期未回访'],['today','🟡 今天应回访'],['feedback','🔵 患者新反馈'],['retry','🟣 未接通待重拨'],['done','🟢 已完成'],['future','⚪ 未来回访计划']];
 let v30TaskFilter='all',v30TemplateSelected=0;
-const v30TaskButtons=(action,label,cls='outline',patient='',task='')=>'<button type="button" class="'+h(cls)+'" data-vtask="'+h(action)+'" data-patient="'+h(patient)+'" data-task="'+h(task)+'">'+h(label)+'</button>';
+const v30TaskButtons=(action,label,cls='outline',patient='',task='')=>'<button type="button" class="'+h(cls)+'" '+(action.startsWith('filter-')?'aria-pressed="'+(cls==='primary')+'" ':'')+'data-vtask="'+h(action)+'" data-patient="'+h(patient)+'" data-task="'+h(task)+'">'+h(label)+'</button>';
 function v30TaskNow(){return new Date().toLocaleString('sv-SE')}
 function v30TaskDateOK(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;let dt=new Date(s+'T12:00:00');return Number.isFinite(+dt)&&stamp(dt)===s}
 function v30TaskAddDays(day,n){if(!v30TaskDateOK(day))return '';let dt=new Date(day+'T12:00:00');dt.setDate(dt.getDate()+Number(n));return stamp(dt)}
 function v30TaskDayDistance(a,b){return Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5)}
 function v30TaskId(){return 'F-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
 function v30TaskList(p){return Array.isArray(p?.rec?.followTasks)?p.rec.followTasks:[]}
-function v30TaskTemplates(){return qhState.v30Templates&&typeof qhState.v30Templates==='object'&&!Array.isArray(qhState.v30Templates)?qhState.v30Templates:{}}
-function v30GetTemplate(itemId){const t=v30TaskTemplates()[String(itemId)];return t?.confirmed&&!t.paused&&Array.isArray(t.steps)&&t.steps.length?t:null}
+function v30GetTemplate(itemId){return defaultPlan(itemId)}
 function v30TaskActor(p){return qhRole==='doctor'&&qhDoctor()?qhDoctor().name:p.rec.owner||'演示医生'}
 function v30TaskEvent(t,kind,detail,publicVisible=true,extra={}){
  (t.events??=[]).push({at:v30TaskNow(),kind,detail:String(detail||''),public:!!publicVisible,...extra});
@@ -3014,7 +3077,7 @@ function v30TaskEnsureSource(p,itemId,sourceId,sourceDate,sourceKind,template,so
    const before=t.sourceDate;
    if((t.linkedSources||[]).length){t.sourceNote='主治疗来源日期已更正；原有同日关联记录仍在，请医生复核排期。';t.sourceDate=sourceDate;v30TaskEvent(t,'source-corrected',before+' → '+sourceDate+'。'+t.sourceNote,false);continue}
 
-   t.sourceDate=sourceDate;
+   t.sourceDate=sourceDate;if(t.manualDue)t.offset=v30TaskDayDistance(sourceDate,t.due);
    if(t.state==='pending'&&!t.feedbackAt&&!t.retryAt&&!t.manualDue){t.due=v30TaskAddDays(sourceDate,t.offset);t.sourceNote='治疗日期已更正，请核对排期。'}
    else t.sourceNote='治疗日期已更正，已有任务处理记录保留，请医生复核。';
    v30TaskEvent(t,'source-corrected',before+' → '+sourceDate+'。'+t.sourceNote,false)
@@ -3033,8 +3096,8 @@ function v30TaskEnsureSource(p,itemId,sourceId,sourceDate,sourceKind,template,so
  }
  const steps=v30TaskNormalizeSteps(template.steps);p.rec.followTasks??=[];
  for(let index=0;index<steps.length;index++){
-  const step=steps[index],t={id:v30TaskId(),itemId:Number(itemId),itemTitle:itemFor(Number(itemId)).name,sourceId,sourceDate,sourceRef,sourceKind,templateVersion:template.version,stepIndex:index,offset:step.offset,due:v30TaskAddDays(sourceDate,step.offset),method:step.method,questions:step.questions.slice(),photos:step.photos,createdAt:v30TaskNow(),doctor:template.doctor,state:'pending',priority:false,answers:[],photoAngles:[false,false,false],callback:false,feedbacks:[],events:[],demo:false};
-  v30TaskEvent(t,'created','医生确认模板第 '+template.version+' 版 · 第 '+step.offset+' 天，计划 '+t.due,true);
+  const step=steps[index],t={id:v30TaskId(),itemId:Number(itemId),itemTitle:itemFor(Number(itemId)).name,sourceId,sourceDate,sourceRef,sourceKind,planName:template.name,planKey:template.key,templateVersion:template.version,stepIndex:index,offset:step.offset,due:v30TaskAddDays(sourceDate,step.offset),method:step.method,questions:step.questions.slice(),photos:step.photos,createdAt:v30TaskNow(),doctor:template.doctor,state:'pending',priority:false,answers:[],photoAngles:[false,false,false],callback:false,feedbacks:[],events:[],demo:false};
+  v30TaskEvent(t,'created','医生确认方案第 '+template.version+' 版 · 第 '+step.offset+' 天，计划 '+t.due,true);
   p.rec.followTasks.push(t)
  }
  return steps.length
@@ -3049,8 +3112,8 @@ function v30TaskExistingSource(p,itemId,rec){
  const candidates=v30TaskList(p).flatMap(t=>[{sourceId:t.sourceId,sourceDate:t.sourceDate},...(t.linkedSources||[])]).filter(t=>t.sourceId?.startsWith(prefix));
  return candidates.find(t=>t.sourceDate===rec.date)||candidates.find(t=>t.sourceId===prefix+Number(rec.count));
 }
-function v30TaskOnTreatment(p,itemId,prev,next){
- const template=v30GetTemplate(itemId),count=Number(next?.count)||0,oldCount=Number(prev?.count)||0;
+function v30TaskOnTreatment(p,itemId,prev,next,template=v30GetTemplate(itemId)){
+ const count=Number(next?.count)||0,oldCount=Number(prev?.count)||0;
  if(prev?.mark===1&&(next?.mark!==1||count<oldCount)){
   // Do not silently delete even if the original documented occurrence was corrected.
   const prefix='treatment:'+Number(itemId)+':';
@@ -3065,9 +3128,10 @@ function v30TaskOnTreatment(p,itemId,prev,next){
  const sourceId=matched?.sourceId||'treatment:'+Number(itemId)+':'+count;
  return v30TaskEnsureSource(p,itemId,sourceId,next.date,'treatment',template,'第 '+count+' 次（累计登记的最近一次）')
 }
-function v30TaskOnCourseSession(p,course,session){
+function v30TaskOnCourseSession(p,course,session,template=v30GetTemplate(course?.itemId)){
  if(!course||!session||session.voided)return 0;
- const template=v30GetTemplate(course.itemId);if(!template)return 0;
+ session.followPlan=template?.key||null;
+ if(!template)return 0;
  return v30TaskEnsureSource(p,course.itemId,'course:'+course.id+':'+session.id,session.date,'course',template,course.title||'已登记疗程治疗')
 }
 function v30TaskOnCourseCorrection(p,course,session,previous){
@@ -3079,12 +3143,13 @@ function v30TaskOnCourseCorrection(p,course,session,previous){
    const link=(t.linkedSources||[]).find(x=>x.sourceId===sourceId),ref=link||t;
    if(ref.sourceDate===session.date)continue;
    const before=ref.sourceDate;ref.sourceDate=session.date;
+   if(!link&&t.manualDue)t.offset=v30TaskDayDistance(session.date,t.due);
    if(!link&&!(t.linkedSources||[]).length&&t.state==='pending'&&!t.feedbackAt&&!t.retryAt&&!t.manualDue)t.due=v30TaskAddDays(session.date,t.offset);
    t.sourceNote='疗程治疗日期更正，已保留任务历史，请复核。';v30TaskEvent(t,'source-corrected',before+' → '+session.date,false)
   }
   return 0;
  }
- return v30TaskOnCourseSession(p,course,session)
+ return 0 // Corrections never opt a previous visit into a newly enabled plan.
 }
 function v30TaskSeed(p){
  if(!p?.rec||p.demoFixture!=='qh-v23-sample'||p.rec.v30TaskSeeded)return;
@@ -3117,30 +3182,29 @@ function v30TemplatesPage(){
  if(qhRole!=='doctor'||!qhDoctor())return '<div class="empty">仅已匹配医生可配置回访模板。</div>';
  const items=allItems();if(!items.length)return '<div class="empty">暂无项目，请先关联治疗项目。</div>';
  const selected=items.some(i=>i.id===v30TemplateSelected)?v30TemplateSelected:items[0].id;v30TemplateSelected=selected;
- const item=itemFor(selected),tpl=v30TaskTemplates()[String(selected)],confirmed=v30GetTemplate(selected),existing=v30TemplateExistingRows(selected),confirmedCount=Object.values(v30TaskTemplates()).filter(x=>x.confirmed&&!x.paused).length;
- return '<section class="rhead"><div><h1>项目回访模板</h1><span>每个治疗项目独立 · 医生确认后才生效</span></div></section><section class="box qh-pane v30task-panel"><div class="v30task-row"><h2>项目模板设置</h2><span class="v30task-tag">已审核启用 '+confirmedCount+' / '+items.length+' 项</span></div><p class="qh-muted">下面示意排期不是医嘱。医生需逐项配置、核对并确认启用后，登记了实际治疗日期的完成记录才自动生成任务。未配置、未确认或暂停的项目不自动生成。</p><form id="v30TemplateForm"><label>选择具体治疗项目<select id="v30template-item">'+v30TemplateOptions(selected)+'</select></label><div class="v30task-hint"><b>'+h(item.name)+'</b>　'+(confirmed?'已确认生效 · V'+h(tpl.version)+' · '+h(tpl.doctor):tpl?.paused?'已暂停 · 历史任务保留':'尚未确认（不自动生成）')+'</div><details class="v30task-presets"><summary>载入排期示意（不会自动保存/确认）</summary><div class="v30task-actions">'+v30TaskButtons('preset-light','光电 1 / 7 / 30 天','outline')+v30TaskButtons('preset-water','水光 1 / 3 / 14 天','outline')+v30TaskButtons('preset-wrinkle','除皱 3 / 14 / 30 天','outline')+'</div><small>仅用户给出的示例，选择后需医生自行修改方法、问题和照片要求。</small></details><div id="v30template-steps">'+(tpl?.steps||[{offset:1,method:'text',photos:'none',questions:[]}]).map(v30TemplateStepHTML).join('')+'</div><div class="v30task-actions">'+v30TaskButtons('step-add','＋ 添加独立节点','outline')+'</div><label class="v30task-check"><input type="checkbox" id="v30template-confirm" required>本人为当前演示医生，已逐项确认此项目排期、方式与问题，确认启用模板。</label><div class="v30task-actions"><button type="submit" class="primary">确认并启用项目模板</button>'+(confirmed?v30TaskButtons('template-pause','暂停自动生成','outline'):'')+'</div><small class="qh-muted">编辑/暂停只影响今后生成的任务。现有任务保留原版本和处理记录。</small></form></section><section class="box qh-pane v30task-panel"><h2>为既有已做记录补建计划</h2><p class="qh-muted">既往治疗不会自动回填。仅依据已登记的最近一次实际治疗日期，重复点击不会多建。</p>'+(existing.length?'<div class="qh-tablewrap"><table class="qh-table"><thead><tr><th>患者 / 项目</th><th>实际日期</th><th>最近登记次数</th><th>状态</th></tr></thead><tbody>'+existing.map(({p,r,has})=>'<tr><td>'+h(p.name)+' · '+h(code(p))+'</td><td>'+h(r.date)+'</td><td>'+h(r.count)+'</td><td>'+(has?'已生成（不重复）':confirmed?v30TaskButtons('generate-existing','生成回访任务','outline',p.id,selected):'需先确认模板')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="empty">该项目暂无有效日期的已做记录。</p>')+'</section>'
+ const item=itemFor(selected),tpl=chosenPlan(selected),confirmed=enabledPlan(tpl),existing=v30TemplateExistingRows(selected),confirmedCount=Object.values(physicianPlans()).filter(rows=>rows.some(enabledPlan)).length;
+ return '<section class="rhead"><div><h1>项目回访模板</h1><span>每位医生可为同一项目设置多套方案</span></div></section><section class="box qh-pane v30task-panel"><div class="v30task-row"><h2>回访方案设置</h2><span class="v30task-tag">已审核启用 '+confirmedCount+' / '+items.length+' 项</span></div><p class="qh-muted">以治疗日期为第 0 天。设置每次回访的间隔、方式与问题，确认后可在登记时选择。示例仅供演示。</p><form id="v30TemplateForm"><label>选择具体治疗项目<select id="v30template-item">'+v30TemplateOptions(selected)+'</select></label>'+planHeader(selected,tpl)+'<div class="v30task-hint"><b>'+h(item.name)+'</b>　'+(confirmed?'已确认生效 · V'+h(tpl.version)+' · '+h(tpl.doctor):tpl?.paused?'已暂停 · 历史任务保留':'尚未确认（不自动生成）')+'</div><details class="v30task-presets"><summary>载入排期示意（不会自动保存/确认）</summary><div class="v30task-actions">'+v30TaskButtons('preset-light','光电 1 / 7 / 30 天','outline')+v30TaskButtons('preset-water','水光 1 / 3 / 14 天','outline')+v30TaskButtons('preset-wrinkle','除皱 3 / 14 / 30 天','outline')+'</div><small>仅用户给出的示例，选择后需医生自行修改方法、问题和照片要求。</small></details><div id="v30template-steps">'+(tpl?.steps||[{offset:1,method:'text',photos:'none',questions:[]}]).map(v30TemplateStepHTML).join('')+'</div><div class="v30task-actions">'+v30TaskButtons('step-add','＋ 添加独立节点','outline')+'</div><label class="v30task-check"><input type="checkbox" id="v30template-confirm" required>本人为当前演示医生，已逐项确认此方案排期、方式与问题，确认启用模板。</label><div class="v30task-actions"><button type="submit" class="primary">保存并启用方案</button>'+(confirmed?v30TaskButtons('template-pause','暂停此方案','outline'):'')+'</div><small class="qh-muted">编辑/暂停只影响今后生成的任务。现有任务保留原版本和处理记录。</small></form></section><section class="box qh-pane v30task-panel"><h2>为既有已做记录补建计划</h2><p class="qh-muted">既往治疗不会自动回填。仅依据已登记的最近一次实际治疗日期，重复点击不会多建。</p>'+(existing.length?'<div class="qh-tablewrap"><table class="qh-table"><thead><tr><th>患者 / 项目</th><th>实际日期</th><th>最近登记次数</th><th>状态</th></tr></thead><tbody>'+existing.map(({p,r,has})=>'<tr><td>'+h(p.name)+' · '+h(code(p))+'</td><td>'+h(r.date)+'</td><td>'+h(r.count)+'</td><td>'+(has?'已生成（不重复）':confirmed?v30TaskButtons('generate-existing','生成回访任务','outline',p.id,selected):'需先确认模板')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="empty">该项目暂无有效日期的已做记录。</p>')+'</section>'
 }
 function v30TaskSaveTemplate(form){
  const itemId=Number(form.querySelector('#v30template-item').value);if(!itemFor(itemId))throw new Error('请选择实际治疗项目。');
  if(!form.querySelector('#v30template-confirm').checked)throw new Error('请医生明确核对并确认。');
  const steps=v30TaskNormalizeSteps(Array.from(form.querySelectorAll('.v30task-step')).map(row=>({offset:row.querySelector('.v30tpl-days').value,method:row.querySelector('.v30tpl-method').value,photos:row.querySelector('.v30tpl-photos').value,questions:row.querySelector('.v30tpl-questions').value})));
- qhState.v30Templates??={};const prev=qhState.v30Templates[String(itemId)];
- qhState.v30Templates[String(itemId)]={itemId,version:Number(prev?.version||0)+1,confirmed:true,paused:false,doctor:qhDoctor().name,confirmedAt:v30TaskNow(),steps};
- v30TemplateSelected=itemId;render();toast('该项目模板已确认启用；今后登记实际日期的已做记录自动生成独立任务')
+ savePlan(itemId,steps);
+ v30TemplateSelected=itemId;render();toast('已保存当前医生的回访方案，已有任务排期不变')
 }
 function v30TaskRows(casePatient=null){return (casePatient?[casePatient]:list).flatMap(p=>v30TaskList(p).map(t=>({p,t}))).sort((a,b)=>(a.t.state==='done')-(b.t.state==='done')||Number(b.t.priority)-Number(a.t.priority)||String(a.t.retryAt||a.t.due).localeCompare(String(b.t.retryAt||b.t.due)))}
 function v30TaskTable(rows,editable){
- return rows.length?'<div class="qh-tablewrap"><table class="qh-table v30task-table"><thead><tr><th>患者</th><th>治疗项目 / 计划节点</th><th>回访方式</th><th>状态</th><th>'+(editable?'处理本项':'查看本项')+'</th></tr></thead><tbody>'+rows.map(({p,t})=>'<tr><td><b>'+h(p.name)+'</b><small>'+h(code(p))+' · '+h(p.rec.owner)+'</small></td><td><b>'+h(t.itemTitle)+'</b><small>治疗 '+h(t.sourceDate)+' · 第 '+h(t.offset)+' 天 · '+h(v30TaskDue(t))+'</small>'+(t.demo?'<small>虚构排期示意</small>':'')+(t.sourceNote?'<small class="v30task-alert">'+h(t.sourceNote)+'</small>':'')+'</td><td>'+h(v30TaskMethods[t.method]||t.method)+'<small>'+h(v30TaskPhotos[t.photos]||'')+'</small></td><td><span class="v30task-status v30task-'+v30TaskStatus(t)+'">'+h(v30TaskCategoryLabel(t))+'</span>'+(t.state==='feedback'&&v30TaskStatus(t)!=='feedback'?'<small>患者已提交新反馈</small>':'')+(t.retryAt&&t.state!=='done'?'<small>已约 '+h(t.retryAt.replace('T',' '))+'</small>':'')+'</td><td>'+v30TaskButtons('review',editable&&t.state!=='done'?'处理本项':'查看详情','outline',p.id,t.id)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">当前分类暂无任务。</div>'
+ return rows.length?'<div class="qh-tablewrap"><table class="qh-table v30task-table"><thead><tr><th>患者</th><th>治疗项目 / 计划节点</th><th>回访方式</th><th>状态</th><th>'+(editable?'处理本项':'查看本项')+'</th></tr></thead><tbody>'+rows.map(({p,t})=>'<tr><td><b>'+h(p.name)+'</b><small>'+h(code(p))+' · '+h(p.rec.owner)+'</small></td><td><b>'+h(t.itemTitle)+'</b>'+(t.planName?'<small>'+h(t.doctor)+' · '+h(t.planName)+'</small>':'')+'<small>治疗 '+h(t.sourceDate)+' · 第 '+h(t.offset)+' 天 · '+h(v30TaskDue(t))+'</small>'+(t.demo?'<small>虚构排期示意</small>':'')+(t.sourceNote?'<small class="v30task-alert">'+h(t.sourceNote)+'</small>':'')+'</td><td>'+h(v30TaskMethods[t.method]||t.method)+'<small>'+h(v30TaskPhotos[t.photos]||'')+'</small></td><td><span class="v30task-status v30task-'+v30TaskStatus(t)+'">'+h(v30TaskCategoryLabel(t).replace(/^\S+ /,''))+'</span>'+(t.state==='feedback'&&v30TaskStatus(t)!=='feedback'?'<small>患者已提交新反馈</small>':'')+(t.retryAt&&t.state!=='done'?'<small>已约 '+h(t.retryAt.replace('T',' '))+'</small>':'')+'</td><td>'+v30TaskButtons('review',editable&&t.state!=='done'?'处理本项':'查看详情','outline',p.id,t.id)+(editable&&t.state!=='done'&&!t.retryAt?'<button type="button" class="link" data-pid="'+p.id+'" data-shift-task="'+h(t.id)+'">调整日期</button>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">当前分类暂无任务。</div>'
 }
 function v30TaskPage(editable=true){
  const canEdit=!!(editable&&qhRole==='doctor'&&qhDoctor()),rows=v30TaskRows(),group=v30TaskFilter;
  const counts=Object.fromEntries(v30TaskGroups.map(([k])=>[k,rows.filter(({t})=>v30TaskStatus(t)===k).length]));
- return '<section class="rhead"><div><h1>项目回访任务</h1><span>'+(canEdit?'临床回访 · 逐节点处理':'临床回访 · 后台只读')+'</span></div></section><section class="box qh-pane v30task-panel"><p class="qh-muted">每个治疗后节点是一条独立任务。优先标记由医生手动设置；逾期按计划日期计算，新反馈与未接通计划均保留。消费评分不参与任务排序。医生文字回复不完成电话回访。</p><div class="v30task-filter">'+[['all','全部任务'],...v30TaskGroups].map(([k,label])=>v30TaskButtons('filter-'+k,label+' · '+(k==='all'?rows.length:counts[k]),group===k?'primary':'outline')).join('')+'</div>'+v30TaskTable(group==='all'?rows:rows.filter(({t})=>v30TaskStatus(t)===group),canEdit)+'</section>'
+ return '<section class="rhead"><div><h1>项目回访任务</h1><span>'+(canEdit?'临床回访 · 逐节点处理':'临床回访 · 后台只读')+'</span></div></section><section class="box qh-pane v30task-panel"><p class="qh-muted">每个治疗后节点是一条独立任务。优先标记由医生手动设置；逾期按计划日期计算，新反馈与未接通计划均保留。消费评分不参与任务排序。医生文字回复不完成电话回访。</p><div class="v30task-filter">'+[['all','全部任务'],...v30TaskGroups].map(([k,label])=>v30TaskButtons('filter-'+k,label.replace(/^\S+ /,'')+' · '+(k==='all'?rows.length:counts[k]),group===k?'primary':'outline')).join('')+'</div>'+v30TaskTable(group==='all'?rows:rows.filter(({t})=>v30TaskStatus(t)===group),canEdit)+'</section>'
 }
 function v30TaskExistingPanel(p,editable=true){
  if(!p)return '<div class="empty">请选择患者</div>';
- const canEdit=!!(editable&&qhRole==='doctor'&&qhDoctor()),ready=canEdit?activeItems(p).filter(i=>{const r=getItem(p,i.id);return r.mark===1&&r.count>0&&v30TaskDateOK(r.date)&&r.date<=todayRec&&v30GetTemplate(i.id)&&!v30TaskExistingSource(p,i.id,r)&&!v30TaskList(p).some(t=>!t.demo&&Number(t.itemId)===i.id&&t.sourceDate===r.date)}):[];
- return '<section class="v30task-panel"><h3>独立项目回访任务</h3><p class="qh-muted">已审核模板仅对实际登记的治疗日期生效。历史已做项目可补建任务。</p>'+(ready.length?'<div class="v30task-hint">'+ready.map(i=>'<div class="v30task-row"><span>'+h(i.name)+' · '+h(getItem(p,i.id).date)+'</span>'+v30TaskButtons('generate-existing','生成计划','outline',p.id,i.id)+'</div>').join('')+'</div>':'')+v30TaskTable(v30TaskRows(p),canEdit)+'</section>'
+ const canEdit=!!(editable&&qhRole==='doctor'&&qhDoctor()),ready=canEdit?activeItems(p).filter(i=>{const r=getItem(p,i.id);return r.mark===1&&r.count>0&&v30TaskDateOK(r.date)&&r.date<=todayRec&&plansFor(i.id).some(enabledPlan)&&!v30TaskExistingSource(p,i.id,r)&&!v30TaskList(p).some(t=>!t.demo&&Number(t.itemId)===i.id&&t.sourceDate===r.date)}):[];
+ return '<section class="v30task-panel"><h3>独立项目回访任务</h3><p class="qh-muted">可为已做项目补选方案。调整日期只对当前回访生效。</p>'+(ready.length?'<div class="v30task-hint">'+ready.map(i=>'<div class="v30task-row"><span>'+h(i.name)+' · '+h(getItem(p,i.id).date)+'</span>'+v30TaskButtons('generate-existing','生成计划','outline',p.id,i.id)+'</div>').join('')+'</div>':'')+v30TaskTable(v30TaskRows(p),canEdit)+'</section>'
 }
 function v30TaskPatientCard(p,t){
  const closed=t.state==='done',future=t.due>todayRec&&!t.retryAt&&!t.feedbackAt;
@@ -3221,7 +3285,7 @@ function v30TaskApplyReview(t,kind,input,actor){
  }else if(kind==='reschedule'){
   if(!v30TaskDateOK(input.due)||input.due<todayRec)throw new Error('请输入不早于今天的计划日期。');
   if(t.retryAt)throw new Error('该节点已预约重拨，请使用“未接通 / 预约重拨”调整时间。');
-  const was=t.due;t.due=input.due;t.manualDue=true;v30TaskEvent(t,'rescheduled','计划 '+was+' → '+t.due+' · '+note,true,{actor})
+  const was=t.due;t.due=input.due;t.offset=v30TaskDayDistance(t.sourceDate,t.due);t.manualDue=true;v30TaskEvent(t,'rescheduled','计划 '+was+' → '+t.due+' · '+note,true,{actor})
  }else if(kind==='reply'){
   t.reply=note;t.feedbackReadAt=v30TaskNow();
   // Preserve all pending callback fields and never mark done.
@@ -3247,17 +3311,17 @@ document.addEventListener('click',e=>{
   if(action==='review'&&p&&t&&(v30TaskDoctorAllowed()||qhRole==='data')){v30TaskDoctorModal(p,t);return}
   if(!v30TaskDoctorAllowed())return;
   if(action==='priority'&&t&&t.state!=='done'){t.priority=!t.priority;v30TaskEvent(t,'priority',t.priority?'医生手动标记优先':'医生取消优先标记',false,{actor:qhDoctor().name});saveDemo();v30TaskDoctorModal(p,t);return}
-  if(action==='template-pause'){const item=Number(document.querySelector('#v30template-item').value),tpl=v30TaskTemplates()[String(item)];if(tpl){tpl.paused=true;tpl.pausedAt=v30TaskNow();render();toast('模板已暂停，历史任务不变')}return}
+  if(action==='template-pause'){const item=Number(document.querySelector('#v30template-item').value),tpl=chosenPlan(item);if(tpl){tpl.paused=true;tpl.primary=false;tpl.pausedAt=v30TaskNow();editingPlan=tpl.key;qhSave();render();toast('模板已暂停，历史任务不变')}return}
   if(action.startsWith('preset-')){const box=document.querySelector('#v30template-steps');box.innerHTML=v30TemplatePreset(action.slice(7)).map(v30TemplateStepHTML).join('');document.querySelector('#v30template-confirm').checked=false;return}
   if(action==='step-add'){const box=document.querySelector('#v30template-steps');if(box.children.length>=12)throw new Error('每个模板最多12节点。');box.insertAdjacentHTML('beforeend',v30TemplateStepHTML({offset:1,method:'text',photos:'none',questions:[]}));document.querySelector('#v30template-confirm').checked=false;return}
   if(action==='step-remove'){const box=document.querySelector('#v30template-steps');if(box.children.length<=1)throw new Error('至少保留一个节点。');b.closest('.v30task-step').remove();document.querySelector('#v30template-confirm').checked=false;return}
-  if(action==='generate-existing'&&p){const id=Number(b.dataset.task),r=getItem(p,id);if(!v30GetTemplate(id)||r.mark!==1||!v30TaskDateOK(r.date)||r.date>todayRec||r.count<1)throw new Error('请先确认项目模板并登记实际日期。');const n=v30TaskOnTreatment(p,id,r,r);render();toast(n?'已生成 '+n+' 条独立回访任务':'该治疗记录已有任务，不重复生成');return}
+  if(action==='generate-existing'&&p){backfillPlan(p,Number(b.dataset.task),section==='v30templates');return}
  }catch(err){toast(err?.message||String(err))}
 });
 document.addEventListener('input',e=>{const form=e.target.closest('.v30task-response');if(form){const {p,t}=v30TaskFind(form.dataset.patient,form.dataset.task);if(t&&v30TaskPatientAllowed(p)&&t.state!=='done')v30TaskPatientPersist(form,t)}else if(e.target.closest('#v30TemplateForm')&&e.target.id!=='v30template-confirm'&&e.target.id!=='v30template-item'){const chk=document.querySelector('#v30template-confirm');if(chk)chk.checked=false}});
 document.addEventListener('change',e=>{
  const el=e.target;
- if(el.id==='v30template-item'&&v30TaskDoctorAllowed()){v30TemplateSelected=Number(el.value);render();return}
+ if(el.id==='v30template-item'&&v30TaskDoctorAllowed()){v30TemplateSelected=Number(el.value);editingPlan="";render();return}
  if(el.id==='v30review-kind'){document.querySelector('#v30review-retry').hidden=el.value!=='retry';document.querySelector('#v30review-date').hidden=el.value!=='reschedule';document.querySelector('#v30review-done').hidden=el.value!=='done';return}
  if(el.hasAttribute('data-vtask-quality')){
   const form=el.closest('.v30task-response'),{p,t}=v30TaskFind(form.dataset.patient,form.dataset.task);if(!t||!v30TaskPatientAllowed(p)||t.state==='done')return;
@@ -3276,11 +3340,11 @@ document.addEventListener('submit',e=>{
  }catch(err){toast(err?.message||String(err))}
 });
 function v30TaskExport(rows){
- const tasks=[['档案号','患者称呼','任务编号','治疗项目','来源','同日关联来源','治疗日期','模板版本','第几天','回访方式','问题','拍照要求','计划日期','重拨时间','重拨提醒','任务状态','医生优先','确认医生','患者最新反馈时间','最新反馈','本次合格示意照片','回电需求','医生回复','完成时间','完成者','完成结果','完成说明','来源更正提示','虚构示意任务']];
+ const tasks=[['档案号','患者称呼','任务编号','治疗项目','来源','同日关联来源','治疗日期','模板版本','第几天','回访方式','问题','拍照要求','计划日期','重拨时间','重拨提醒','任务状态','医生优先','确认医生','患者最新反馈时间','最新反馈','本次合格示意照片','回电需求','医生回复','完成时间','完成者','完成结果','完成说明','来源更正提示','虚构示意任务','回访方案']];
  const events=[['档案号','患者称呼','任务编号','事件时间','类型','内容','患者可见','操作者']];
  const feedback=[['档案号','患者称呼','任务编号','提交时间','配置问题与回答','其他说明','本次合格示意照片','回电需求']];
  for(const p of rows)for(const t of v30TaskList(p)){
-  tasks.push([code(p),p.name,t.id,t.itemTitle,t.sourceRef||t.sourceKind,(t.linkedSources||[]).map(x=>x.sourceRef||x.sourceId).join('；'),t.sourceDate,t.templateVersion,t.offset,v30TaskMethods[t.method]||t.method,t.questions.join('\n'),v30TaskPhotos[t.photos]||t.photos,t.due,t.retryAt||'',t.retryNote||'',v30TaskCategoryLabel(t),t.priority?'是':'否',t.doctor,t.feedbackAt||'',(t.answers||[]).map((a,i)=>(t.questions[i]||'患者填写')+'：'+a).join('\n'),(t.photoAngles||[]).filter(Boolean).length,t.callback?'是':'否',t.reply||'',t.completedAt||'',t.completedBy||'',t.completionResult||'',t.completionNote||'',t.sourceNote||'',t.demo?'是':'否']);
+  tasks.push([code(p),p.name,t.id,t.itemTitle,t.sourceRef||t.sourceKind,(t.linkedSources||[]).map(x=>x.sourceRef||x.sourceId).join('；'),t.sourceDate,t.templateVersion,t.offset,v30TaskMethods[t.method]||t.method,t.questions.join('\n'),v30TaskPhotos[t.photos]||t.photos,t.due,t.retryAt||'',t.retryNote||'',v30TaskCategoryLabel(t),t.priority?'是':'否',t.doctor,t.feedbackAt||'',(t.answers||[]).map((a,i)=>(t.questions[i]||'患者填写')+'：'+a).join('\n'),(t.photoAngles||[]).filter(Boolean).length,t.callback?'是':'否',t.reply||'',t.completedAt||'',t.completedBy||'',t.completionResult||'',t.completionNote||'',t.sourceNote||'',t.demo?'是':'否',t.planName||'']);
   for(const e of t.events||[])events.push([code(p),p.name,t.id,e.at,e.kind,e.detail,e.public?'是':'否',e.actor||'']);
   for(const f of t.feedbacks||[])feedback.push([code(p),p.name,t.id,f.at,(f.answers||[]).map((a,i)=>(t.questions[i]||'患者填写')+'：'+a).join('\n'),f.note||'',(f.photoAngles||[]).filter(Boolean).length,f.callback?'是':'否'])
  }
@@ -3380,7 +3444,7 @@ function v30TimelineRows(p,patientView=false){
   add('course',ctitle+' · 购买 '+(c.purchased??'未记录')+' 次'+(c.expires?' · 到期 '+c.expires:'') ,{title:'疗程登记',at:c.start||c.createdAt,actor:c.doctor,public:true,origin:c.start?'疗程开始日期':'疗程登记日期',sourceId:'course:'+c.id},'course-'+c.id);
   for(const [i,session] of (c.sessions||[]).entries()){
    const voided=!!session.voided;
-   add('course',ctitle+(voided?' · 已撤销，不计入剩余次数':' · 完成一项疗程使用'),{title:voided?'疗程使用撤销记录':'疗程使用记录',at:session.date||session.recordedAt,actor:session.doctor,public:true,origin:session.date?'疗程治疗日期':'疗程登记时间',sourceId:'course:'+c.id+':'+(session.id??i)},'session-'+c.id+'-'+i);
+   add('course',ctitle+' · '+courseUnits(session)+' 次'+(voided?' · 已撤销，不计入剩余次数':' · 已核销'),{title:voided?'疗程使用撤销记录':'疗程使用记录',at:session.date||session.recordedAt,actor:session.doctor,public:true,origin:session.date?'疗程治疗日期':'疗程登记时间',sourceId:'course:'+c.id+':'+(session.id??i)},'session-'+c.id+'-'+i);
   }
  }
  for(const t of r.followTasks||[]){
@@ -3458,6 +3522,7 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
  const empty=root.querySelector('.v30-tl-empty');if(empty)empty.hidden=n!==0;
 });
 
-startRecords();if(qhState.seedPack!=='v23-12')qhSeed(false);v30MigratePatients();saveDemo();qhSave();qhReadRoute();
+</script><script src="./combo.js"></script><script src="./treatments.js"></script><script src="./plans.js"></script><script>
+startRecords();if(qhState.seedPack!=='v23-12')qhSeed(false);v30MigratePatients();list.forEach(normalizeProjects);saveDemo();qhSave();qhReadRoute();
 
 </script></body></html>
