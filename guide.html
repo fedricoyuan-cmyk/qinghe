@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>青禾随访 V3.0 · 交互式使用教程</title>
+<link rel="icon" type="image/svg+xml" href="./qinghe.svg">
+<style>
+:root{--bg:#f3f8f6;--paper:#fff;--ink:#18332e;--muted:#536e68;--line:#d7e4df;--teal:#08776a;--soft:#e3f3ed;--warn:#8a5115;--shadow:0 12px 34px #22483e0b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,-apple-system,"Microsoft YaHei","PingFang SC",sans-serif}
+button,input,select,textarea{font:inherit}
+button,a,input,select,textarea{outline-offset:4px}
+button{cursor:pointer}
+a{color:inherit}
+header{background:var(--paper);border-bottom:1px solid var(--line);padding:12px max(clamp(16px,3vw,46px),calc((100% - 1410px) / 2 + 46px));display:flex;align-items:center;gap:12px;justify-content:space-between}
+header .brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:1.25rem;line-height:1.35;color:#164f48}
+header small{display:block;color:var(--muted);font-size:.8125rem;font-weight:400;margin-top:2px}
+header a{border:1px solid #bbd6ce;color:var(--teal);font-weight:600;border-radius:9px;padding:9px 14px;text-decoration:none;font-size:.875rem;white-space:nowrap}
+header a:hover{background:var(--soft)}
+main{max-width:1410px;margin:auto;padding:26px clamp(16px,3vw,46px) 48px}
+.hero{display:flex;justify-content:space-between;gap:24px;align-items:center;padding-bottom:22px}
+.hero h1{font-size:clamp(1.625rem,2.5vw,2.125rem);line-height:1.35;margin:4px 0 8px;color:#173e36}
+.eyebrow{font-weight:650;color:var(--teal);font-size:.875rem;letter-spacing:1px}
+.hero p{margin:0;color:var(--muted);max-width:750px;text-wrap:pretty}
+.progress{min-width:220px;background:var(--paper);padding:17px 20px;border:1px solid var(--line);border-radius:15px}
+.progress-top{display:flex;justify-content:space-between;gap:16px;font-size:14px;font-weight:650}
+.track{height:7px;background:#e5eeea;border-radius:10px;overflow:hidden;margin-top:10px}
+.track>i{height:100%;display:block;background:var(--teal);transition:width .25s;width:0}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}
+.sidebar,.content,.support{border:1px solid var(--line);background:var(--paper);border-radius:16px;box-shadow:var(--shadow)}
+.sidebar{padding:12px;position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto;scrollbar-width:thin;scrollbar-color:#c6dcd4 transparent}
+.sidebar h2{padding:5px 9px 2px;margin:0;font-size:17px}
+.side-group{font-size:12px;font-weight:750;color:var(--muted);padding:13px 9px 4px}
+.lesson{display:flex;align-items:center;gap:9px;padding:8px 9px;min-height:44px;width:100%;border:0;background:transparent;text-align:left;border-radius:9px;font-size:14px;color:var(--ink);line-height:1.4}
+.lesson:hover{background:#f1f7f4}
+.lesson.current{background:var(--soft);color:#095544;font-weight:700}
+.n{display:grid;place-items:center;min-width:25px;height:25px;background:#e9efed;color:var(--muted);border-radius:8px;font-size:12px}
+.lesson.current .n{background:var(--teal);color:white}
+.done{background:#ccebdc;color:#11604b}
+.reset{margin:17px 8px 7px;background:none;border:0;color:var(--muted);text-decoration:underline;padding:0;font-size:13px}
+.content{overflow:hidden}
+.chapter{padding:18px 24px;border-bottom:1px solid var(--line)}
+.pill{display:inline-block;background:#e7f2ee;border:1px solid #d0e5de;border-radius:30px;color:#14644f;font-weight:650;font-size:13px;padding:3px 11px}
+.chapter h2{font-size:1.5rem;line-height:1.35;margin:8px 0 5px}
+.chapter p{margin:0;color:var(--muted)}
+.workspace{padding:20px 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);gap:22px}
+.walk h3,.demo h3{font-size:18px;margin:0 0 12px}
+.walk ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.walk li{display:flex;align-items:start;gap:10px;color:var(--muted);font-size:14px;padding:10px;border-radius:9px;border:1px solid var(--line)}
+.walk li.active{background:var(--soft);border-color:#9ac9ba;color:#166451;font-weight:650}
+.walk li.past{background:#f7faf9;color:#49625b}
+.walk li .stepnr{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e4eeea;color:var(--teal);font-size:12px;font-weight:700}
+.walk li.active .stepnr{background:var(--teal);color:#fff}
+.path{margin-top:16px;padding:12px;background:#f6f9f8;border-radius:9px;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
+.tips{margin-top:12px}
+.tips summary{font-size:.875rem;font-weight:600;color:var(--teal);cursor:pointer;padding:5px 0}
+.tips .path,.tips .notice{margin-top:8px}
+.demo{min-width:0;border:1px solid #b9d4cb;background:#f7fbf9;border-radius:14px;overflow:hidden;align-self:start}
+.demo-bar{padding:10px 15px;background:#dceee7;border-bottom:1px solid #bdd9cf;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:#22594b}
+.demo-bar .counter{white-space:nowrap;font-variant-numeric:tabular-nums}
+.demo-body{padding:16px}
+.demo-body h4{font-size:18px;margin:0 0 7px}
+.demo-body p{color:var(--muted);margin:4px 0 13px;font-size:14px}
+.mock-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.mock-card strong{display:block;font-size:15px}
+.mock-card small{display:block;color:var(--muted);font-size:13px}
+.fields{display:grid;gap:8px;margin:10px 0}
+.fields label{font-size:.875rem;color:var(--muted);display:block}
+.fields input,.fields select,.fields textarea{width:100%;max-width:100%;border:1px solid #c7d9d3;background:white;border-radius:8px;padding:8px 10px;color:var(--ink);margin-top:3px;font-size:1rem;min-width:0}
+.button-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{min-height:44px;background:var(--teal);border:1px solid var(--teal);color:white;font-weight:650;padding:9px 13px;border-radius:9px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn.secondary{background:white;color:var(--teal);border-color:#c1d7cf}
+.btn:hover{filter:brightness(.96)}
+.btn[disabled]{background:#eef3f1;color:#647771;border-color:#e3ebe7;cursor:not-allowed}
+.btn.choice{white-space:normal;text-align:left;justify-content:flex-start}
+.hint{background:#e9f5ef;color:#205d4b;padding:10px 12px;border-radius:8px;font-size:13px;margin-top:12px}
+.notice{background:#fff5e4;color:#735024;border:1px solid #efd8ae;padding:11px 14px;font-size:.875rem;border-radius:9px;margin-top:15px}
+.result{min-height:44px;color:#245a4d;font-size:14px;padding:0 17px 15px}
+.result:empty{display:none}
+.complete-box{background:#e3f4eb;padding:15px;border-radius:10px;color:#155b45;text-align:center}
+.complete-box b{font-size:19px}
+.nextbar{border-top:1px solid var(--line);padding:18px 26px;display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap}
+.nextbar small{color:var(--muted)}
+.badge{font-size:12px;display:inline-block;background:#e8f0ed;color:#3f665a;border-radius:5px;padding:1px 7px;font-weight:700}
+.badge.amber{background:#fff0d6;color:#8a5115}
+.badge.blue{background:#e2ecfb;color:#335a9c}
+.badge.green{background:#dff2e7;color:#236a4c}
+.minirow{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #e5eeeb;font-size:14px}
+.minirow:last-child{border-bottom:0}
+.metric{font-size:26px;font-weight:750;color:#115c4b}
+.photo{height:82px;background:linear-gradient(135deg,#eaf1ed,#d0e3db);border:1px dashed #a7c6b9;border-radius:10px;display:grid;place-items:center;color:#53796e;font-size:13px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.support{margin-top:18px;padding:18px 23px}
+.support h3{margin:0 0 7px;font-size:18px}
+.support details{border-top:1px solid var(--line);padding:10px 0}
+.support summary{cursor:pointer;font-weight:650;font-size:14px}
+.support p{margin:7px 0;color:var(--muted);font-size:14px}
+.footer{margin:24px 0 0;font-size:13px;color:var(--muted);text-align:center}
+input[type=checkbox]{width:18px;height:18px;flex-shrink:0;margin:0 8px 0 0;accent-color:var(--teal)}
+.checkline{font-size:14px;display:flex;align-items:center;margin:10px 0}
+.wrong{color:#86440d}
+:where(button,input,summary,select,textarea,a):focus-visible{outline:3px solid #13917b;outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.demo,.chapter,.result{scroll-margin-block:16px}
+.demo .button-row:not(:last-child){margin-bottom:10px}
+.fields select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23356257' stroke-width='1.7'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center/16px;padding-right:36px}
+.nextbar small{font-size:.875rem}
+@media (prefers-reduced-motion:reduce){.track>i{transition:none}}
+.mobile-toggle{display:none}
+@media(max-width:1020px){
+  .layout{grid-template-columns:216px minmax(0,1fr);gap:14px}
+  .workspace{grid-template-columns:minmax(0,1fr);gap:14px}
+  .hero{align-items:start}
+  .progress{min-width:180px}
+  .walk ol{gap:6px}
+  .walk li{padding:7px 9px}
+  .walk h3{margin-bottom:8px}
+  .tips{margin-top:6px}
+  .tips summary{min-height:40px;line-height:30px}
+}
+@media(max-width:680px){
+  header{padding:10px 14px;gap:7px}
+  header .brand{font-size:1.125rem;gap:6px}
+  .brand small{font-size:.75rem}
+  .brand svg{width:34px;height:34px}
+  header a{padding:9px 10px}
+  main{padding:18px 13px 35px}
+  .hero{display:block;padding-bottom:14px}
+  .hero h1{font-size:clamp(1.4rem,6vw,1.7rem)}
+  .progress{margin-top:14px;padding:10px 15px}
+  .track{margin-top:6px}
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .sidebar{padding:0;top:4px;z-index:1;max-height:none;overflow:visible;box-shadow:0 3px 12px #2149370d}
+  .sidebar h2{display:none}
+  .mobile-toggle{display:flex;align-items:center;gap:10px;width:100%;padding:12px 15px;min-height:48px;border:0;background:transparent;font-weight:650;font-size:.9375rem;color:var(--teal)}
+  .mobile-toggle span{margin-left:auto;font-size:.875rem;font-weight:400;color:var(--muted)}
+  .mobile-toggle::after{content:"";width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:-3px 3px 0 2px}
+  .mobile-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:4px}
+  .mobile-toggle[aria-expanded=false]+#directory{display:none}
+  #directory{border-top:1px solid var(--line);padding:5px 9px 10px;max-height:min(60dvh,460px);overflow:auto;overscroll-behavior:contain}
+  .side-group{padding:9px 9px 3px}
+  .lesson{padding:7px 8px}
+  .reset{margin:8px 8px 3px;min-height:38px}
+  .chapter{padding:16px}
+  .chapter h2{font-size:1.3125rem}
+  .workspace{padding:14px}
+  .nextbar{padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .nextbar small{grid-column:1/-1;grid-row:1;text-align:center}
+  .demo-body{padding:12px}
+  .demo-bar{padding:10px 12px}
+  .support{padding:16px}
+  .demo,.chapter,.result,.content :focus,.support summary{scroll-margin-top:72px}
+}
+@media(max-width:360px){.btn{padding:9px 10px}.demo-bar{gap:6px}}
+@media(max-height:450px) and (max-width:680px){.sidebar{position:static}}
+</style></head>
+<body><header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="41" height="41" aria-hidden="true">
+<path fill="#138779" d="M21.9 40.5C16 36 2.5 27.4 2.5 15.9 2.5 9.1 7.4 4.3 14 4.3c4.3 0 7 2.8 8 4.4a11.5 11.5 0 0 1 19.5 7.2c0 11.7-13.8 20.2-19.6 24.6Z"/>
+<path fill="#60c9a2" d="M3 12.5c1.3-5 5.5-8.2 11-8.2 4.3 0 7 2.8 8 4.4C26.5 17.4 35.7 19 41 13c1.3 7.5-2.8 14.2-8.1 18.4C31.2 19.2 17 18.7 3 12.5Z"/>
+<path d="M22 13.5v14M15 20.5h14" stroke="white" stroke-width="5.2" stroke-linecap="round"/></svg><div>青禾随访<small>V3.0 · 使用教程</small></div></div><a href="./index.html">返回演示系统</a></header>
+<main><section class="hero"><div><div class="eyebrow">全周期随访 · 实操指南</div><h1>从建档到长期回访</h1><p>用 10 节课练习三端操作。练习使用独立的虚构数据，不会改动演示系统的记录。</p></div><div class="progress"><div class="progress-top"><span>学习进度</span><span id="progressText" aria-live="polite">0 / 10</span></div><div class="track"><i id="progressBar"></i></div></div></section>
+<div class="layout"><aside class="sidebar"><h2>教程目录</h2><button type="button" class="mobile-toggle" id="menu" aria-expanded="false" aria-controls="directory">教程目录<span id="currentLesson"></span></button><div id="directory"><nav id="nav" aria-label="课程目录"></nav><button class="reset" id="reset">重置本教程进度</button></div></aside><section class="content" aria-label="课程内容"><div class="chapter" id="chapter"></div><div class="workspace"><div class="walk" id="walk"></div><div class="demo"><div class="demo-bar"><span>操作练习 · 虚构数据</span><span class="counter" id="stepCount"></span></div><div class="demo-body" id="demo"></div><div class="result" id="result" role="status" aria-live="polite"></div></div></div><div class="nextbar"><button class="btn secondary" id="prev">上一课</button><small id="nextHint">完成当前练习即可进入下一课</small><button class="btn" id="next">下一课</button></div></section></div>
+<section class="support"><h3>常见操作</h3><details><summary>不同医生怎么设置回访日期？</summary><p>进入医生端「回访模板」，选项目、命名方案，按治疗后第几天设置回访。可点「新建方案」给同一项目再加一套，并指定自己的默认方案。在组合消费、登记治疗或核销时可以换方案，直接改当次日期。已生成的任务在「项目回访」点「调整日期」。</p></details><details open><summary>组合消费怎么收款和扣次？</summary><p>医生端进入「患者管理」，选好患者后点「组合消费」。点「填入 5800 元示例」，核对 5 项共 9 次，用加减按钮把针清、刷酸和红蓝光各设为 1 次，水光和舒敏保留 0 次。确认当日使用次数后，点「保存并核销」。本单只记一笔 5800 元，剩余水光、舒敏、红蓝光各 2 次。后续在「疗程管理」点对应项目的「核销」并选择次数，无需重复收款。已启用回访模板的项目按实际治疗日期生成任务。</p></details><details open><summary>三端如何联动？</summary><p>实际演示系统使用同一浏览器标签页的本地会话数据。在医生端选择“返回统一入口”，再进入患者端或后台，可以查看联动效果。另开标签页、关闭会话或换设备，不保证共享数据。</p></details><details><summary>为什么没有生成项目回访？</summary><p>项目必须有医生已确认启用的独立模板，并登记有效的实际治疗日期。历史已做记录可手动补建。示意排期不是医嘱。</p></details><details><summary>回复患者后为什么任务仍然存在？</summary><p>这是设计目标：文字回复、预约重拨、调整计划日期和明确完成各自独立。每次关闭只影响所选任务，未来节点和已安排的电话仍保留。</p></details><details><summary>数据导出在哪里？</summary><p>医生端患者管理或后台患者档案点击“数据导出”，选择当前患者、筛选结果或全部患者，再下载 Excel 工作簿。Windows 按 Ctrl+J 查看浏览器下载记录。</p></details><details><summary>可以导入真实病人或正式使用吗？</summary><p>不可以。这是公开的虚构原型，模拟匹配不等于真实鉴权，照片、用药、电话与通知均为演示。实际医疗部署需要合规授权、身份认证、权限隔离、院内数据接入和医生审核。</p></details></section><p class="footer">青禾随访 V3.0 · 练习内容不构成医疗指导 · 仅限虚构演示</p></main>
+<script>
+const $=id=>document.getElementById(id);
+const card=(t,s='')=>'<div class="mock-card"><strong>'+t+'</strong><small>'+s+'</small></div>';
+const badge=(t,c='')=>'<span class="badge '+c+'">'+t+'</span>';
+const row=(a,b)=>'<div class="minirow"><span>'+a+'</span><span>'+b+'</span></div>';
+const buttons=(...a)=>'<div class="button-row">'+a.map(([label,ok,secondary])=>'<button type="button" class="btn choice '+(secondary?'secondary':'')+'" data-answer="'+(ok?'yes':'no')+'">'+label+'</button>').join('')+'</div>';
+const lessons=[
+{group:'第一阶段 · 快速入门',role:'三端入口',title:'进入系统与模拟身份匹配',desc:'先熟悉三个角色的职责，再进入医生工作台。',path:'统一入口 · 进入医生端 · 填入示例 · 匹配并进入医生端',tip:'患者端使用称呼、档案号和模拟手机号；医生端使用姓名、工号和非密码的匹配码。后台入口仅用于虚构数据管理。',
+steps:[
+{label:'选择医生端',html:card('我是患者','查看待办、照片、用药与疗程')+card('我是医生','建档、模板、回访、用药指导')+card('后台数据管理','批量导入、消费记录与运营统计')+buttons(['进入患者端',false,true],['进入医生端',true],['进入后台数据端',false,true]),ok:'已选择医生端。下一步填入虚构身份。',bad:'本节练习从医生端开始，请选择「进入医生端」。'},
+{label:'点击填入示例',html:'<h4>医生信息匹配</h4>'+card('填写姓名、工号与模拟匹配码','这不是正式身份认证。')+buttons(['填入示例',true],['使用真实工号',false,true]),ok:'已载入演示医生001 / DR-001 / DOC-001。',bad:'请勿填写真实身份信息，点击「填入示例」。'},
+{label:'匹配进入医生端',html:'<h4>医生信息匹配</h4>'+card('演示医生001','DR-001 · DOC-001')+buttons(['匹配并进入医生端',true],['返回统一入口',false,true]),ok:'匹配成功，进入医生端。'}]},
+{group:'第二阶段 · 医生工作台',role:'医生端',title:'建档并关联治疗项目',desc:'患者档案是所有用药、项目、疗程和任务的共同起点。',path:'医生端 · 新建档案 · 基础信息 / 就诊与随访 · 保存档案',tip:'实际系统会自动生成档案号。医生负责建档及临床需求；消费资料由后台独立录入。',
+steps:[
+{label:'打开新建档案',html:'<h4>医生工作台</h4>'+card('患者管理','既有档案、筛选、治疗记录')+buttons(['新建档案',true],['后台数据端',false,true]),ok:'进入新建患者档案。'},
+{label:'填写虚构资料并关联项目',html:'<h4>基础信息</h4><div class="fields"><label>患者称呼<input readonly value="演示患者001"></label><label>年龄<input readonly value="28"></label><label>模拟联系尾号<input readonly value="0001"></label><label>就诊事由<input readonly value="光电治疗后随访（虚构）"></label></div>'+card('选择治疗项目','光电类项目 · 红蓝光/红黄光')+buttons(['确认示例档案并关联项目',true]),ok:'已填写虚构资料并关联光电项目。'},
+{label:'保存并核对档案',html:card('患者资料已填完','请保存档案；患者进入时须使用对应的匹配信息。')+buttons(['保存档案',true]),ok:'档案保存成功。接下来可配置该项目回访。'}]},
+{group:'第二阶段 · 医生工作台',role:'医生端',title:'为治疗项目配置回访模板',desc:'先定义节点，后记录实际治疗；系统按医生确认的模板生成独立任务。',path:'医生端 · 回访模板 · 选择具体治疗项目 · 载入排期示意 · 确认并启用项目模板',tip:'第1、7、30天仅为用户提供的排期示意。医生须逐项核对方式、问题和照片要求；未确认或暂停的模板不自动生成任务。',
+steps:[
+{label:'选择具体治疗项目',html:'<h4>项目回访模板</h4>'+card('选择项目','红蓝光/红黄光 · 尚未确认')+buttons(['选择此项目',true]),ok:'已选项目。'},
+{label:'载入光电类排期示意',html:card('载入排期示意','不会自动保存或确认')+buttons(['光电 1 / 7 / 30 天',true],['水光 1 / 3 / 14 天',false,true],['除皱 3 / 14 / 30 天',false,true]),ok:'已载入三个示意节点。',bad:'本案例是光电项目，选择对应示意。'},
+{label:'确认排期后启用',html:'<h4>三个独立回访节点</h4>'+row('第1天 · 恢复反馈',badge('文字 / 示例'))+row('第7天 · 照片核对',badge('照片 / 示例'))+row('第30天 · 复核',badge('电话 / 示例'))+'<label class="checkline"><input id="confirm" type="checkbox">已逐项核对演示排期、方式与问题</label>'+buttons(['确认并启用项目模板',true]),check:true,ok:'模板已确认启用，后续登记实际日期才生成任务。'}]},
+{group:'第二阶段 · 医生工作台',role:'医生端',title:'记录治疗并自动生成计划',desc:'以实际治疗日期为基准，不使用患者购买或付款日期。',path:'医生端 · 患者管理 · 治疗项目 · 已做 · 确认实际治疗日期 · 项目回访',tip:'同一治疗来源不能重复生成节点。既有已做记录可在项目回访或回访模板下手动补建。',
+steps:[
+{label:'打开患者治疗项目',html:card('演示患者001 · QH-9001','治疗项目 / 疗程管理 / 项目回访 / 长期时间轴')+buttons(['治疗项目',true]),ok:'进入治疗项目。'},
+{label:'标记已做并登记实际日期',html:card('红蓝光/红黄光','未做 / 待确认')+'<div class="fields"><label>实际治疗日期（示意）<input type="date" value="2026-12-27" readonly></label></div>'+buttons(['已做 · 确认实际日期',true],['仅付款',false,true]),ok:'实际治疗已登记，模板自动生成回访任务。'},
+{label:'核对独立回访节点',html:'<h4>项目回访 · 3项</h4>'+row('12月28日 · 第1天',badge('待执行','amber'))+row('1月3日 · 第7天',badge('未来','blue'))+row('1月26日 · 第30天',badge('未来','blue'))+buttons(['核对三项独立任务',true]),ok:'3项任务独立创建；一条任务完成不会关闭未来节点。'}]},
+{group:'第三阶段 · 患者体验',role:'患者端',title:'查看今日待办并反馈恢复情况',desc:'患者填入示例后查看健康档案，直接提交当前的回访节点。',path:'返回统一入口 · 进入患者端 · 填入示例 · 匹配并进入患者端 · 今日待办 / 填写恢复情况',tip:'症状识别只是演示辅助；不确定的描述应留给医生核对。“没有明显发红”不应直接判成重度红肿。',
+steps:[
+{label:'匹配患者身份',html:card('演示患者001','QH-9001 · 00000000001')+buttons(['填入示例并匹配',true]),ok:'进入我的皮肤健康档案。'},
+{label:'选择今日项目回访',html:'<h4>我的皮肤健康档案</h4>'+card('今日待办','光电治疗 · 第1天 · 待填写')+card('我的疗程','1 / 3 已完成 · 剩余 2 次')+buttons(['填写今日回访',true],['填写未来节点',false,true]),ok:'打开当前节点的反馈表单。'},
+{label:'提交虚构恢复反馈',html:'<div class="fields"><label>恢复情况<textarea readonly rows="3">没有明显发红，想请医生确认恢复情况。（虚构）</textarea></label></div>'+card('识别提示','程度不清楚 · 等待医生核对')+buttons(['提交当前回访反馈',true]),ok:'已提交等待医生处理。仅该节点产生反馈。'}]},
+{group:'第三阶段 · 患者体验',role:'患者端',title:'照片、回电和用药打卡',desc:'用三个简短练习学习患者端的常用操作。',path:'患者首页 · 拍照回访 / 申请回电 / 我的用药指导与打卡',tip:'照片为示意，不上传真实照片。失败重拍会使旧暂存照片失效；用药次数是患者自报，不是自动改医嘱。',
+steps:[
+{label:'处理拍照不合格',html:'<h4>拍照回访</h4><div class="split"><div class="photo">上次示意图</div><div class="photo">本次不合格</div></div><div class="notice">重新选择了不合格照片，旧暂存照片不能继续提交。</div>'+buttons(['重新拍摄至通过',true],['提交旧照片',false,true]),ok:'新照片通过模拟质量检查，可以提交。',bad:'不合格时先重新拍摄或取消该角度，不能提交旧照片。'},
+{label:'提交合格照片',html:'<div class="split"><div class="photo">上次示意图</div><div class="photo">新照片 · 通过</div></div>'+buttons(['提交通过的照片',true])+card('申请回电','可填写希望联系的原因或时间；不拨打真实电话。'),ok:'已记录示意照片。独立回电入口仍可使用。'},
+{label:'申请医生回电',html:'<h4>申请回电</h4><div class="fields"><label>回电备注<textarea readonly>希望医生方便时回电确认恢复情况。（虚构）</textarea></label></div>'+buttons(['提交回电申请',true],['自动拨打真实电话',false,true]),ok:'回电申请已生成，待医生安排。此处不拨打真实电话。',bad:'原型只登记模拟回电请求，不实际拨打电话。'},
+{label:'记录今天实际用药次数',html:card('演示药品 A','医生计划：每天 2 次 · 仅示例')+'<div class="fields"><label>今日实际次数<select id="medCount"><option value="">请选择</option><option>0</option><option>1</option><option>2</option></select></label></div>'+buttons(['保存实际次数',true]),select:'medCount',ok:'今日实际次数已保存，医生可查看记录与累计次数。'}]},
+{group:'第四阶段 · 医生闭环',role:'医生端',title:'独立处理任务和电话重拨',desc:'文字回复、电话预约、调整计划和完成任务均为独立动作。',path:'医生端 · 项目回访 / 人工复核 · 当前任务 · 文字回复 / 未接通待重拨 / 明确完成',tip:'七类项目任务：需要优先处理、已逾期未回访、今天应回访、患者新反馈、未接通待重拨、已完成、未来回访计划。医疗优先级与消费无关。',
+steps:[
+{label:'查看患者新反馈',html:'<h4>项目回访任务</h4>'+row('第1天 · 患者新反馈',badge('新反馈','blue'))+row('第7天 · 未来',badge('未来'))+row('第30天 · 未来',badge('未来'))+buttons(['处理第1天反馈',true]),ok:'打开第1天任务。'},
+{label:'先回复文字，保留电话任务',html:card('第1天 · 约定次日回电','已收到患者反馈，还需要电话联系。')+buttons(['文字回复（保留任务）',true],['直接完成全部回访',false,true]),ok:'文字已回复，电话预约与未来任务都仍保留。',bad:'文字回复不等于完成电话，不能结束后续任务。'},
+{label:'未接通时安排重拨',html:card('第1天 · 未接通','保留回访，不标记已完成。')+'<div class="fields"><label>重拨时间（示意）<input readonly value="次日 15:00"></label><label>患者可见备注<input readonly value="请留意医生回电（虚构）"></label></div>'+buttons(['未接通 / 预约重拨（保留任务）',true],['直接关闭任务',false,true]),ok:'已保留任务并预约重拨，未来节点不变。',bad:'未接通应登记重拨计划，不应关闭任务。'},
+{label:'确认本项完成，核对未来节点',html:'<h4>模拟电话已接通并由医生确认</h4>'+row('第1天',badge('本项待完成','amber'))+row('第7天',badge('未来','blue'))+row('第30天',badge('未来','blue'))+'<label class="checkline"><input type="checkbox" id="confirm">仅明确关闭当前这项任务</label>'+buttons(['明确登记本项已完成',true]),check:true,ok:'只有第1天完成；第7天、第30天保持未来状态。'}]},
+{group:'第四阶段 · 医生闭环',role:'医生端',title:'发布医生确认的用药指导',desc:'正确匹配患者、核对方案、确认发布，再查看自报次数。',path:'医生端 · 用药指导 · 选择患者 · 载入虚构示例 / 新增药品项 · 确认发布指导',tip:'草稿不会向患者展示。发布后仅对应档案可见；修订、撤回及阅读状态有记录。演示中只能使用虚构药品。',
+steps:[
+{label:'选择患者并载入虚构指导',html:card('患者：演示患者001','QH-9001')+buttons(['载入虚构示例',true]),ok:'示例已载入。'},
+{label:'核对并发布，而非只保存草稿',html:card('演示药品 A','单次使用方式与每日频次 · 虚构填写示意')+'<label class="checkline"><input type="checkbox" id="confirm">已核对患者及全部虚构指导内容</label>'+buttons(['确认发布指导',true],['仅保存草稿',false,true]),check:true,ok:'指导已发布，患者端匹配后可见。',bad:'草稿不对患者展示；本练习需要核对后发布。'},
+{label:'检查患者阅读和次数记录',html:row('指导版本',badge('已发布','green'))+row('患者阅读',badge('已阅读','green'))+row('患者自报累计次数','7 次（示意）')+buttons(['核对阅读与自报记录',true]),ok:'医生已核对患者反馈，不自动改变处方。'}]},
+{group:'第四阶段 · 医生闭环',role:'医生端',title:'管理疗程与长期时间轴',desc:'每次实际治疗单独核销，保存日期与更正记录，持续跟踪。',path:'医生端 · 患者管理 · 疗程管理 · 核销 1 次 · 长期时间轴',tip:'疗程核销不自动产生消费流水。账面剩余不代表当前可用（已到期、未生效须核实）。',
+steps:[
+{label:'登记或核实疗程',html:'<h4>胶原水光滚针季卡（示意）</h4><div class="mock-card"><div class="metric">1 / 3</div>已做 1 次 · 剩余 2 次<div class="track"><i style="width:33%"></i></div></div>'+buttons(['核实疗程购买次数与有效期',true]),ok:'已核实疗程。'},
+{label:'按实际治疗日期核销一次',html:card('本次实际治疗','治疗日期：2026-12-27（示意）')+buttons(['核销 1 次',true],['直接清空所有剩余',false,true]),ok:'核销完成，已做 2 次、剩余 1 次。实际消费金额不变。'},
+{label:'检查长期时间轴',html:'<div class="mock-card"><div class="metric">2 / 3</div>剩余 1 次<div class="track"><i style="width:66%"></i></div></div>'+row('治疗记录','实际日期')+row('疗程核销','第2次')+row('照片及恢复反馈','历史记录')+row('医生回复','处理记录')+buttons(['查看长期时间轴',true]),ok:'治疗、消费、照片、症状及医生处理形成连续档案。'}]},
+{group:'第五阶段 · 数据管理',role:'后台数据端',title:'导入、分级排名及 Excel 导出',desc:'后台负责经营数据与统计，医生负责医疗判断；三端通过档案号联动。',path:'后台数据端 · 患者档案 / 消费记录 / 一键排名；医生患者管理或后台患者档案 · 数据导出',tip:'服务分级病情50%+消费50%（后台可调，消费含金额与次数）。医疗异常与回访优先级不参与消费排名。导出只使用虚构数据。',
+steps:[
+{label:'用档案号匹配患者及消费数据',html:'<h4>批量导入</h4>'+card('患者数据 CSV','唯一档案号 · 虚构称呼 · 基础信息')+card('消费流水 CSV','相同档案号 · 日期 · 金额 · 退款')+buttons(['先校验预览，再确认导入',true],['直接覆盖所有档案',false,true]),ok:'按档案号匹配，校验后导入；运营记录与临床记录分离。'},
+{label:'查看服务分级和一键排名',html:row('病情权重','50%')+row('消费权重','50%')+row('医疗任务优先级',badge('独立','green'))+buttons(['按服务分级查看排名',true],['按消费决定急症处理',false,true]),ok:'排名用于服务运营，临床优先级仍独立。',bad:'消费金额不能决定医疗处理顺序。'},
+{label:'选择范围并导出 Excel',html:'<h4>数据导出</h4><div class="fields"><label>导出范围<select id="exportRange"><option value="">请选择</option><option>当前患者</option><option>当前筛选结果</option><option>全部患者</option></select></label></div>'+card('Excel 工作簿','医生15张表 / 后台18张表 · 含消费金额、疗程、回访及时间轴')+buttons(['模拟下载 Excel 工作簿',true]),select:'exportRange',ok:'模拟导出成功。实际系统点击下载后按 Ctrl+J 查看文件。'}]}
+];
+let index=0,step=0,completed={};try{completed=JSON.parse(localStorage.getItem('qinghe.v30.guide.progress')||'{}')||{}}catch(e){}
+const persist=()=>{try{localStorage.setItem('qinghe.v30.guide.progress',JSON.stringify(completed))}catch(e){}};
+const mobile=matchMedia('(max-width:680px)');
+const stacked=matchMedia('(max-width:1020px)');
+function showCurrent(){
+  const list=mobile.matches?$('directory'):document.querySelector('.sidebar');
+  const item=$('nav').querySelector('.current');
+  if(!list.clientHeight||!item)return;
+  const box=list.getBoundingClientRect(),rect=item.getBoundingClientRect();
+  if(rect.top<box.top||rect.bottom>box.bottom)list.scrollTop+=rect.top-box.top-(box.height-rect.height)/2;
+}
+function setMenu(open){
+  $('menu').setAttribute('aria-expanded',String(open));
+  if(open){
+    $('menu').scrollIntoView({block:'start'});
+    showCurrent();
+  }
+}
+$('menu').onclick=()=>setMenu($('menu').getAttribute('aria-expanded')!=='true');
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&mobile.matches&&$('menu').getAttribute('aria-expanded')==='true'){
+    setMenu(false);
+    $('menu').focus();
+  }
+});
+function closeOutsideMenu(event){
+  if(mobile.matches&&$('menu').getAttribute('aria-expanded')==='true'&&!event.target.closest('.sidebar'))setMenu(false);
+}
+document.addEventListener('click',closeOutsideMenu);
+document.addEventListener('focusin',event=>{
+  if(event.target.matches(':focus-visible'))closeOutsideMenu(event);
+});
+mobile.addEventListener('change',()=>{setMenu(false);showCurrent()});
+function drawNav(){
+  let g='',out='';
+  lessons.forEach((l,i)=>{
+    if(l.group!==g){g=l.group;out+='<div class="side-group">'+g+'</div>'}
+    out+='<button class="lesson '+(i===index?'current':'')+'" data-index="'+i+'" '+(i===index?'aria-current="step"':'')+'><span class="n '+(completed[i]?'done':'')+'">'+(completed[i]?'✓':String(i+1).padStart(2,'0'))+'</span><span>'+l.title+'</span></button>';
+  });
+  $('nav').innerHTML=out;
+  const n=lessons.filter((l,i)=>completed[i]).length;
+  $('currentLesson').textContent='第 '+(index+1)+' / '+lessons.length+' 课';
+  $('progressText').textContent=n+' / '+lessons.length;
+  $('progressBar').style.width=n/lessons.length*100+'%';
+  showCurrent();
+}
+function draw(){
+  const l=lessons[index],end=step>=l.steps.length;
+  drawNav();
+  $('chapter').innerHTML='<span class="pill">'+l.role+' · 第 '+(index+1)+' / '+lessons.length+' 课</span><h2 tabindex="-1">'+l.title+'</h2><p>'+l.desc+'</p>';
+  const expanded=$('tips')?$('tips').open:!stacked.matches;
+  $('walk').innerHTML='<h3>操作步骤</h3><ol>'+l.steps.map((s,i)=>'<li class="'+(i<step?'past':i===step?'active':'')+'"'+(i===step?' aria-current="step"':'')+'><span class="stepnr">'+(i<step?'✓':i+1)+'</span>'+s.label+'</li>').join('')+'</ol>'+
+    '<details id="tips" class="tips" '+(expanded?'open':'')+'><summary>操作路径与提示</summary><div class="path">'+l.path+'</div><div class="notice">'+l.tip+'</div></details>';
+  $('stepCount').textContent=end?'已完成':'第 '+(step+1)+' / '+l.steps.length+' 步';
+  $('demo').innerHTML=end?'<div class="complete-box"><b>✓ 本课练习完成</b><p>已完成「'+l.title+'」的全部步骤。</p></div><div class="button-row"><button class="btn secondary" data-replay>再练一次</button><a class="btn secondary" href="./index.html">进入演示系统</a></div>':'<h3>'+l.steps[step].label+'</h3>'+l.steps[step].html;
+  $('prev').disabled=index===0;
+  $('next').disabled=!end&&!completed[index];
+  $('next').textContent=index===lessons.length-1?'完成教程':'下一课';
+  $('nextHint').textContent=end?(index===lessons.length-1?'已完成本课练习':'练习完成，可进入下一课'):completed[index]?'已完成过此课，可复习或继续':'完成当前练习即可进入下一课';
+}
+stacked.addEventListener('change',()=>{$('tips').open=!stacked.matches});
+function focusExercise(){
+  const heading=$('demo').querySelector('h3,.complete-box b');
+  heading.tabIndex=-1;
+  heading.focus({preventScroll:true});
+  const exercise=$('demo').parentElement;
+  const short=exercise.offsetHeight>innerHeight-(mobile.matches?90:32);
+  exercise.scrollIntoView({block:short?'start':'nearest'});
+}
+function feedback(message,wrong=false){
+  $('result').classList.toggle('wrong',wrong);
+  $('result').textContent=message;
+  if(wrong)$('result').scrollIntoView({block:'nearest'});
+}
+function switchTo(i){
+  index=Math.min(lessons.length-1,Math.max(0,i));step=0;
+  setMenu(false);
+  feedback('');
+  draw();
+  $('chapter').querySelector('h2').focus({preventScroll:true});
+  $('chapter').scrollIntoView({block:stacked.matches?'start':'nearest'});
+}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-index]');if(b)switchTo(Number(b.dataset.index))});
+$('demo').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.hasAttribute('data-replay')){step=0;feedback('');draw();focusExercise();return}
+  if(!b.dataset.answer)return;
+  const l=lessons[index],s=l.steps[step];
+  if(!s)return;
+  if(b.dataset.answer==='no')return feedback(s.bad||'请选择本节要求的操作。',true);
+  if(s.check&&!$('confirm').checked)return feedback('请先勾选核对确认，再提交。',true);
+  if(s.select&&!$(s.select).value)return feedback('请先选择一个选项。',true);
+  step++;
+  if(step===l.steps.length){completed[index]=true;persist()}
+  draw();feedback(s.ok);focusExercise();
+});
+$('prev').onclick=()=>switchTo(index-1);
+$('next').onclick=()=>{
+  if(index<lessons.length-1)return switchTo(index+1);
+  const done=lessons.every((l,i)=>completed[i]);
+  feedback(done?'全部十课已完成！可进入演示系统练习三端操作。':'最后一课已完成，仍可从目录复习未完成的课程。');
+  $('demo').innerHTML='<div class="complete-box"><b>'+(done?'✓ 全部课程完成':'本课已完成')+'</b><p>建议从医生端配置回访模板开始，在同一个标签页切换三端。</p></div><div class="button-row"><a class="btn" href="./index.html">打开青禾 V3.0</a></div>';
+  focusExercise();
+};
+$('reset').onclick=()=>{if(confirm('重置教程练习进度？不会影响实际演示系统。')){completed={};persist();switchTo(0)}};draw();
+</script></body></html>
