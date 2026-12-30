@@ -1,0 +1,22 @@
+.project-courses,.pc-set{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;overflow-wrap:anywhere}
+.project-courses [hidden]{display:none!important}
+.pc-head,.pc-group,.pc-options{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.pc-head h4,.pc-group b{margin:0;color:#163f38;font-size:16px}
+.pc-head select{width:auto;max-width:55%;padding:7px 26px 7px 9px;min-height:36px;font-size:14px;border-radius:8px;border:1px solid #cfe1dd;color:#164f46;background-color:white}
+.pc-count,.pc-group span{margin-left:auto;font-size:13px;color:#58726e}
+.pc-options button[data-course-project]{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;line-height:1.5;min-height:42px;white-space:normal;border:1px solid #cfe2dc;border-radius:10px;color:#23544c;background:#fff;max-width:100%;transition:none;font-size:14px}
+.pc-options button small{font-size:12px;font-weight:400;color:#53746e;white-space:nowrap}
+.pc-options button[data-course-project]:hover{border-color:#128376}
+.pc-options button[data-course-project][aria-pressed=true]{background:#08786b;color:white;border-color:#08786b}
+.pc-options button[aria-pressed=true] small{color:#e1faf3}
+.pc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#edf7f4;padding:12px 0;border-radius:12px;font-size:13px;text-align:center;color:#48655f}
+.pc-stats div+div{border-left:1px solid #cde4de}
+.pc-stats b{display:block;font-size:23px;color:#173f37;line-height:1.3;font-variant-numeric:tabular-nums;margin-top:3px}
+.pc-stats div:last-child b{color:#00776a}
+.pc-group{border-left:3px solid #008673;padding:2px 9px;margin-top:6px}
+.pc-check{color:#91521b;font-size:13px}
+.pc-orders h4{margin:4px 0 10px;color:#163f38}
+.pc-entry .v30CourseDates b{color:#20594f}
+.pc-entry .v30CourseDates{font-size:13px}
+@media(max-width:580px){.pc-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pc-options button[data-course-project]{padding:9px 8px;justify-content:space-between;gap:4px}.pc-stats{font-size:12px}.pc-stats b{font-size:20px}.pc-group span{margin:0}.pc-entry .v30CourseDates{gap:5px 10px}}
+

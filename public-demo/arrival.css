@@ -1,0 +1,25 @@
+.ar-title,.ar-line,.ar-picks,.ar-picks>div{display:flex;align-items:center;gap:8px}
+.ar-title{justify-content:space-between;padding-top:14px;flex-wrap:wrap}
+.ar-tip,.ar-block,.ar-fav{font-size:14px;color:#45665e;margin:12px 0}
+.ar-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 85px;align-items:center;gap:10px;border-top:1px solid var(--line);padding:14px 8px;overflow-wrap:anywhere}
+.ar-row small,.ar-fav small{display:block;font-size:13px;margin-top:5px;color:#58756e}
+.ar-row output{text-align:right;font-weight:600;color:#126f60}
+.ar-row .co-plan{font-size:14px;color:#54716b}
+.ar-active{background:#f5fbf8}
+.ar-block,.ar-fav{border-radius:10px;background:#f1f7f4;padding:10px 12px}
+.ar-block summary,.ar-fav summary{color:#076858;cursor:pointer;font-weight:600}
+.ar-line input{flex:1;min-width:0;margin:0;width:90px}
+.ar-line button{flex:none;padding:7px 10px}
+.ar-picks{flex-wrap:wrap;margin:10px 0}
+.ar-picks>div{background:white;border:1px solid #ccdfd7;border-radius:9px;padding:0 6px}
+.ar-picks>div button{padding:5px;overflow-wrap:anywhere}
+.ar-fav [role=status]{color:#835219;font-weight:600}
+@media(max-width:540px){.ar-row{grid-template-columns:145px 1fr}.ar-row>div:first-child{grid-column:1/-1}.ar-row output{font-size:14px}.ar-line button{font-size:13px}}
+
+.watch{margin:16px 0}.watch-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.watch-grid details{flex:1 1 145px;min-width:0}.watch-grid details[open]{flex-basis:100%}
+.watch summary,.visit-log summary{cursor:pointer;padding:12px;border-radius:10px;background:#eff8f4;color:#116555;font-weight:600}
+.watch summary b{float:right}.watch-grid details div{padding:10px;max-height:280px;overflow:auto}
+.watch-grid button{display:block;width:100%;text-align:left;padding:10px;white-space:normal;border-bottom:1px solid var(--line)}
+.visit-log{margin:14px 0;font-size:14px;overflow-wrap:anywhere}.visit-log article{padding:12px;border-bottom:1px solid var(--line)}.visit-log p{margin:5px 0}
+#combinedFollow .v30task-response{padding:12px;border:1px solid var(--line);border-radius:12px;margin:10px 0}

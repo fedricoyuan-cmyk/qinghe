@@ -1,0 +1,44 @@
+.pt-app{grid-template-columns:minmax(0,1fr);padding-bottom:calc(84px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+.pt-app [hidden],#combinedFollow [hidden]{display:none!important}
+.pt-app [data-pt-pane]{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.pt-app .pt-hero{padding:18px 20px;border-radius:17px;color:white;background:radial-gradient(ellipse at 105% 15%,#459f8c 0%,transparent 56%),linear-gradient(125deg,#075649,#087768);font-size:14px;line-height:1.7}
+.pt-hero small{color:#d7f5eb;font-size:13px}
+.pt-app .pt-hero h2{font-size:23px;color:white;line-height:1.4;margin:4px 0 8px}
+.pt-app h3{margin:0;font-size:17px}
+.pt-app .v30home-heading{margin:0}
+.pt-app .v30home-card{min-width:0}
+.pt-app .pt-line{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 0;border-top:1px solid #e4efea;margin-top:8px}
+.pt-line>div{min-width:0}
+.pt-app .pt-line small,.pt-app .pt-today>small{display:block;font-size:13px;line-height:1.55;color:#55736c;margin-top:3px}
+.pt-app .pt-line button,.pt-app .v30home-heading button{flex:none;font-size:14px;margin:0;min-height:38px;padding:6px 9px;width:auto}
+.pt-app .pt-message,.pt-shared{background:#edf8f4;color:#145b52;padding:12px;border-radius:10px;margin-top:10px;overflow-wrap:anywhere}
+.pt-app .pt-message p{color:#173f39;white-space:pre-wrap}
+.pt-app .pt-inbox p,.pt-app .pt-today p{margin:8px 0 2px;font-size:14px}
+.pt-app summary{cursor:pointer}
+.pt-app .pt-used,.pt-app .pt-inbox details{padding:10px 0;color:#176f62;font-size:14px}
+.pt-app .v30CoursePatient{margin:0}
+.pt-dock{position:fixed;bottom:0;z-index:40;background:white;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 3px calc(6px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #143e3514;border:1px solid #dceae6}
+.pt-dock button[data-pt-go]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:0;padding:7px 0;background:white;color:#59746e;font-size:13px;line-height:1.3;border-radius:11px}
+.pt-dock button[aria-current=page]{color:#036d60;background:#e3f5ee;font-weight:700}
+#combinedFollow .pt-shared label{display:grid;gap:5px;margin:6px 0}
+#combinedFollow .pt-shared textarea{width:100%;min-width:0;padding:10px;font:inherit;color:#163c35;border:1px solid #c9ded8;border-radius:9px}
+#combinedFollow .pt-shared button{padding:4px;font-size:14px}
+@media(max-width:550px){.pt-dock{left:0!important;width:100%!important;border-radius:0}.pt-app .v30home-card{padding:13px}.pt-app .pt-hero{padding:14px 16px}}
+#combinedFollow .pt-note summary{cursor:pointer;color:#116857;font-size:14px;padding:7px 0}
+#combinedFollow .v30task-response{margin-top:8px}
+#combinedFollow .v30task-response h3{margin:0}
+
+.pt-recent,.pt-project-bar,.pt-project-back,.pt-course-next>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.pt-app .pt-recent{justify-content:flex-start;margin-top:8px;gap:6px}
+.pt-app .pt-recent .pt-history{padding:5px 11px;min-height:34px;border-radius:9px;font-size:14px;color:white;background:#ffffff1c;border:1px solid #ffffff42}
+.pt-course-next{display:grid;gap:5px;padding:10px 12px;margin:10px 0;border-radius:10px;background:#eef7f4;color:#285c52;font-size:14px}
+.pt-app .pt-course-next button,.pt-app .pt-project-back button{padding:4px 0;font-size:14px;min-height:32px}
+.pt-app .pt-course-next .pt-history{border-top:1px solid #cde3dc;border-radius:0;padding-top:8px;white-space:normal}
+.pt-app .pt-project-bar select{min-width:115px;width:auto;max-width:100%;flex:1;border:1px solid #bdd7ce;border-radius:10px;background:white;font-size:15px;color:#155647;padding:9px;min-height:42px}
+.pt-project-back{margin-top:8px}
+.pt-all-photos:empty{display:none}
+.pt-app .pt-no-progress{font-size:14px;margin:10px 0 0}
+.pt-app .pt-dock button[data-pt-go]{transition:none}
+.pt-app .pt-recent .pt-history{padding:5px 8px;text-decoration:none}
+.pt-app [data-pt-project]{min-width:0}
+.pt-app .pt-project-bar h3{white-space:nowrap}
