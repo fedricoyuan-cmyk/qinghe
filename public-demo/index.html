@@ -597,7 +597,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #57b79b;outline-offset:2p
 @media(max-width:600px){#qhRankResults .qh-table td,#qhRankResults .qh-table th{padding:9px 6px;font-size:13px}#qhRankResults .qh-table td:nth-child(2) button{font-size:13px;padding:2px;min-width:5.5em}}
 #qhRankResults .is-ranking{background:#e7f6f1;color:#056353;font-weight:700}
 #qhRankResults .rank-pending{display:block;color:#915517;font-size:12px}
-</style><link rel="stylesheet" href="./verify.css"><link rel="stylesheet" href="./clinic.css"></head><body><div id="main"></div><dialog id="dia" aria-labelledby="qhDialogTitle"></dialog><div id="toast" role="status"></div><!--ISC License
+</style><link rel="stylesheet" href="./verify.css"><link rel="stylesheet" href="./clinic.css"></head><body><div role="note" style="background:#e8f6f0;color:#176548;padding:9px 12px;text-align:center;font:600 13px/1.5 system-ui,sans-serif">公开演示版 · 预置档案、消费和治疗记录均为虚构示例，请勿导入真实患者资料</div><div id="main"></div><dialog id="dia" aria-labelledby="qhDialogTitle"></dialog><div id="toast" role="status"></div><!--ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors
 
@@ -3515,6 +3515,36 @@ function v30TimelineExport(rows,backend=true){
  return [['长期变化时间轴',data]];
 }
 </script><script src="./combo.js"></script><script src="./treatments.js"></script><script src="./plans.js"></script><script src="./arrival.js"></script><script src="./rights.js"></script><script src="./follow.js"></script><script src="./overview.js"></script><script src="./clinic.js"></script><script src="./register.js"></script><script src="./verify.js"></script><script src="./care.js"></script><script src="./contact.js"></script><script src="./history.js"></script><script src="./courses.js"></script><script src="./patient.js"></script><script src="./visits.js"></script><script src="./workflow.js"></script><script>installClinicWorkflow();
-startRecords();if(window.registerSnapshot&&!list.length)registerLoad(window.registerSnapshot);v30MigratePatients();list.forEach(normalizeProjects);list.forEach(ensureCourseSummary);list.forEach(restoreFollowState);saveDemo();qhSave();qhReadRoute();if(window.registerSnapshot&&qhDoctor()&&(!location.hash||location.hash==="#/doctor"))qhGo("doctor","docPatients");
+// Public demo fixture: every identity, date, condition, receipt and treatment is fictional.
+function qhPublicDemoRecords(){
+ const light='红蓝光/红黄光', laser='强脉冲超光子全面部嫩肤', calm='舒敏之星', detect='面部皮肤检测', water='注射用透明质酸钠复合溶液（嗨体） · 1.5ml/支', wrinkle='保妥适肉毒素（进口） · 50单位';
+ const examples=[
+  ['光电术后回访',26,'女',480,[[light,3,1]],2],
+  ['肤色管理',32,'女',1680,[[laser,3,2]],1],
+  ['皮肤屏障管理',28,'女',960,[[calm,4,2],[detect,2,1]],2],
+  ['水光护理回访',36,'女',2980,[[water,3,1]],2],
+  ['光电疗程管理',41,'男',2160,[[laser,4,3]],1],
+  ['注射术后回访',44,'女',2580,[[wrinkle,1,1]],2],
+  ['面部皮肤管理',23,'男',380,[[detect,2,1],[light,2,0]],1],
+  ['联合项目管理',31,'女',5280,[[water,4,2],[laser,3,1]],3],
+  ['舒敏疗程回访',37,'女',1280,[[calm,5,1]],2],
+  ['疗程完成核对',48,'男',1360,[[light,4,4]],1],
+  ['新疗程待安排',29,'女',1980,[[laser,3,0]],0],
+  ['皮肤检测与咨询',35,'未注明',320,[[detect,2,0]],0]
+ ];
+ return examples.map(([topic,age,sex,fee,items,condition],i)=>{
+  const day=daysAgo(46+i*3),expires=stamp(Date.now()+(52+i*9)*86400000);
+  const specs=items.map(([title,n,used])=>({title,n,visits:Array.from({length:used},(_,j)=>{const date=daysAgo(40+i*3-j*7);return {date,note:'模拟治疗 '+date}})}));
+  return {id:'QH-'+String(9801+i),name:'演示患者'+String(i+1).padStart(2,'0'),sex,age,tail:'',topic:'模拟 · '+topic,doctor:'演示医生001',manager:'演示随访员',follow:'仅供系统演示；不可用于临床',day,amount:fee*100,fee:String(fee),raw:items.map(([title,n])=>title+' × '+n).join('、'),remark:'完全虚构的测试数据，非真实病历或收款',expiry:expires,hold:false,specs,issues:[],source:specs.flatMap(x=>x.visits.map(v=>v.note)),row:i+2,demoCondition:condition};
+ });
+}
+startRecords();
+let qhPublicDemoInitialized=false;
+if(!list.length && !sessionStorage.getItem('qinghe.public.demo.fixture.v1')){
+ const fixture=qhPublicDemoRecords();registerLoad(fixture);
+ for(const p of list){const r=p.rec.register; p.rec.condition=r.demoCondition; p.rec.known=!!r.demoCondition; if(p.rec.known){p.rec.orders[0].remark='模拟消费 · 已核对（演示）';}}
+ sessionStorage.setItem('qinghe.public.demo.fixture.v1','1');qhPublicDemoInitialized=true;
+}
+if(window.registerSnapshot&&!list.length)registerLoad(window.registerSnapshot);v30MigratePatients();list.forEach(normalizeProjects);list.forEach(ensureCourseSummary);list.forEach(restoreFollowState);saveDemo();qhSave();qhReadRoute();if((qhPublicDemoInitialized||window.registerSnapshot)&&qhDoctor()&&(!location.hash||location.hash==="#/doctor"))qhGo("doctor","docPatients");
 
 </script></body></html>
