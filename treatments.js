@@ -34,7 +34,7 @@ function selectedProjects(p,fd){
 }
 function treatmentPicker(p){
  const selected=new Set(p?activeItems(p).map(i=>i.id):[]);
- const quick=comboQuick(),all=allItems();
+ const quick=comboQuick(),all=allItems().filter(i=>oneAcneChoice(i)||selected.has(i.id));
  const ordered=[...new Set([...all.filter(i=>selected.has(i.id)),...quick,...all])];
  return '<div class="tx-pick"><input type="search" autocomplete="off" placeholder="搜索项目名称或编码" aria-label="搜索治疗项目">'+
  '<div class="tx-selected" aria-live="polite">'+pickSummary(selected)+'</div><div class="tx-list">'+ordered.map(i=>{
@@ -70,11 +70,12 @@ function treatmentPanel(p){
   const dates=cs.flatMap(c=>c.sessions.filter(s=>!s.voided).map(s=>s.date));
   if(a.date)dates.push(a.date);
   const date=dates.sort().at(-1);
-  const details=cs.length?stats(t):'<span>未登记购买次数</span><span>已做 <b>'+a.count+'</b> 次</span>';
+  const usable=cs.reduce((n,c)=>n+usableCount(p,c),0);
+  const details=cs.length?stats(t)+(usable<t.left?'<strong>当前可用 '+usable+' 次 · '+h(cs.map(c=>rightState(p,c).label||(c.expires&&c.expires<todayRec?'已到期':c.start>todayRec?'未生效':'')).filter(Boolean).join('、'))+'</strong>':''):'<span>未登记购买次数</span><span>已做 <b>'+a.count+'</b> 次</span>';
   let action='';
   if(editable){
    if(!cs.length)action=btn('editItem:'+i.id,a.mark===1?'编辑记录':'登记治疗','outline');
-   else if(cs.length===1&&t.left>0&&!dates.includes(todayRec))action=v30CourseAction('session',p,cs[0],null,'核销');
+   else if(cs.length===1&&t.left>0&&!dates.includes(todayRec))action=rightAction(p,cs[0])||qhButton('docTab:courses','查看疗程','outline');
    else action=qhButton('docTab:courses','查看疗程','outline')
   }
   return '<div class="tx-item irow"><div class="tx-name"><b>'+h(i.name)+'</b><small>'+h(date?'最近治疗 '+date:cs.length?'尚未核销':marks[a.mark])+'</small>'+(a.note?'<small>'+h(a.note)+'</small>':'')+'</div><div class="tx-count">'+details+'</div>'+action+'</div>'

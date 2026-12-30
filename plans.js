@@ -113,7 +113,7 @@ function backfillPlan(p,id,fromTemplate){
   e.preventDefault();e.stopPropagation();if(!v30TaskDoctorAllowed())return;
   try{
    const tpl=readVisit(f);if(!tpl)throw Error('请选择回访方案。');
-   const n=v30TaskOnTreatment(p,id,r,r,tpl);d.close();render();toast(n?'已生成 '+n+' 条回访任务':'已有任务，保留原排期')
+   const n=fillVisitTasks(p,id,r,tpl);d.close();render();toast(n?'已生成 '+n+' 条回访任务':'已有任务，保留原排期')
   }catch(err){f.querySelector('.ferror').textContent=err.message}
  }
 }

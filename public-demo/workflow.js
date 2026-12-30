@@ -2,13 +2,13 @@
 // This file runs in the website and in the verified, local-only archive view.
 function installClinicWorkflow(){
  const store=typeof skinStore==='undefined'?sessionStorage:skinStore;
- const productName=t=>String(t||'').replace(/(?:肽和|太活)?泡泡/g,'太活泡泡');
- const water=t=>/太活泡泡|(?:^|[+＋])泡泡$|水光|嗨体|玻玻|玻波|三文鱼|胶原|润致|缇透|剔透/.test(t);
+ const productName=t=>String(t||'').replace(/(?:肽和|太活|冭活)?泡泡/g,'冭活泡泡');
+ const water=t=>/冭活泡泡|(?:^|[+＋])泡泡$|水光|嗨体|玻玻|玻波|三文鱼|胶原|润致|缇透|剔透/.test(t);
  const idWater=k=>k==='LOCAL-8'||/^D3-0[3-9]$/.test(k);
  for(const row of htData){
   if(idWater(row.key))row.group='水光类';
   else if(row.group==='水光除皱类')row.group='除皱类';
-  if(row.key==='LOCAL-8')Object.assign(row,{name:'太活泡泡',title:'太活泡泡',rawName:'太活泡泡',alias:'泡泡 太活泡泡',note:'水光类，按支登记。'});
+  if(row.key==='LOCAL-8')Object.assign(row,{name:'冭活泡泡',title:'冭活泡泡',rawName:'冭活泡泡',alias:'泡泡 冭活泡泡 太活泡泡 肽和泡泡',note:'水光类，按支登记，历史价格保留原记录。'});
  }
  htGroups.splice(0,htGroups.length,...new Set(htData.map(x=>x.group)));
  const previousInstall=installHT;
@@ -21,8 +21,8 @@ function installClinicWorkflow(){
   const target=catalogue.find(c=>c.htGroup==='水光类');
   for(const c of catalogue){
    for(const item of c.items.slice()){
-    if(item.ht==='LOCAL-8'||/^(?:肽和|太活)?泡泡$/.test(item.name))item.name='太活泡泡';
-    if(!target||target===c||(!idWater(item.ht)&&item.name!=='太活泡泡'))continue;
+    if(item.ht==='LOCAL-8'||/^(?:肽和|太活|冭活)?泡泡$/.test(item.name))item.name='冭活泡泡';
+    if(!target||target===c||(!idWater(item.ht)&&item.name!=='冭活泡泡'))continue;
     c.items.splice(c.items.indexOf(item),1);
     target.items.push(item);
     for(const p of list){
@@ -50,7 +50,7 @@ function installClinicWorkflow(){
   const has=new Set();
   for(const op of [...sel.options]){
    const i=itemFor(+op.value);if(!i)continue;
-   if(i.name==='太活泡泡'&&has.has(i.name))op.remove();
+   if(i.name==='冭活泡泡'&&has.has(i.name))op.remove();
    has.add(i.name);
   }
   return sel.innerHTML;
@@ -253,3 +253,16 @@ function installClinicWorkflow(){
  };
 }
 
+
+function updateClinicRates(){
+const rows=[{"key":"D6-3","group":"水光类","title":"富勒烯·炫白","name":"富勒烯·炫白 · 单次","spec":"单次","price":1980,"single":1980,"original":null,"fee":1000,"goods":980,"unit":"次","count":1,"discount":"单次不打折","card":"","rawName":"富勒烯·炫白","product":"炫白臻品","sheet":"水光新品","row":3,"method":"产品+机打","duration":"15分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-7","group":"水光类","title":"富勒烯·炫白","name":"富勒烯·炫白 · 季卡 3次 · 8折","spec":"季卡 3次 · 8折","price":4752,"single":1980,"original":5940,"fee":1000,"goods":980,"unit":"套","count":3,"discount":"8折","card":"季卡","rawName":"富勒烯·炫白","product":"富勒烯.炫白","sheet":"水光新品","row":7,"method":"产品+机打","duration":"15分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-11","group":"水光类","title":"富勒烯·炫白","name":"富勒烯·炫白 · 半年卡 6次 · 7折","spec":"半年卡 6次 · 7折","price":8316,"single":1980,"original":11880,"fee":1000,"goods":980,"unit":"套","count":6,"discount":"7折","card":"半年卡","rawName":"富勒烯·炫白","product":"富勒烯.炫白","sheet":"水光新品","row":11,"method":"产品+机打","duration":"15分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-15","group":"水光类","title":"富勒烯·炫白","name":"富勒烯·炫白 · 年卡 12次 · 6折","spec":"年卡 12次 · 6折","price":14256,"single":1980,"original":23760,"fee":1000,"goods":980,"unit":"套","count":12,"discount":"6折","card":"年卡","rawName":"富勒烯·炫白","product":"富勒烯.炫白","sheet":"水光新品","row":15,"method":"产品+机打","duration":"15分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-18","group":"水光类","title":"富勒烯·述白","name":"富勒烯·述白 · 单次","spec":"单次","price":1280,"single":1280,"original":null,"fee":1000,"goods":280,"unit":"次","count":1,"discount":"单次不打折","card":"","rawName":"富勒烯·述白","product":"富勒烯.述白","sheet":"水光新品","row":18,"method":"产品+滚针","duration":"20分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-22","group":"水光类","title":"富勒烯·述白","name":"富勒烯·述白 · 季卡 3次 · 9折","spec":"季卡 3次 · 9折","price":3456,"single":1280,"original":3840,"fee":1000,"goods":280,"unit":"套","count":3,"discount":"9折","card":"季卡","rawName":"富勒烯·述白","product":"富勒烯.述白","sheet":"水光新品","row":22,"method":"产品+滚针","duration":"20分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-26","group":"水光类","title":"富勒烯·述白","name":"富勒烯·述白 · 半年卡 6次 · 8折","spec":"半年卡 6次 · 8折","price":6144,"single":1280,"original":7680,"fee":1000,"goods":280,"unit":"套","count":6,"discount":"8折","card":"半年卡","rawName":"富勒烯·述白","product":"富勒烯.述白","sheet":"水光新品","row":26,"method":"产品+滚针","duration":"15分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-30","group":"水光类","title":"富勒烯·述白","name":"富勒烯·述白 · 年卡 12次 · 7折","spec":"年卡 12次 · 7折","price":10752,"single":1280,"original":15360,"fee":1000,"goods":280,"unit":"套","count":12,"discount":"7折","card":"年卡","rawName":"富勒烯·述白","product":"富勒烯.述白","sheet":"水光新品","row":30,"method":"产品+滚针","duration":"15分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-33","group":"水光类","title":"富勒烯·童颜","name":"富勒烯·童颜 · 单次","spec":"单次","price":1980,"single":1980,"original":null,"fee":1500,"goods":480,"unit":"次","count":1,"discount":"单次不打折","card":"","rawName":"富勒烯·童颜","product":"富勒烯.童颜","sheet":"水光新品","row":33,"method":"产品+机打","duration":"20分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-37","group":"水光类","title":"富勒烯·童颜","name":"富勒烯·童颜 · 季卡 3次 · 9折","spec":"季卡 3次 · 9折","price":5346,"single":1980,"original":5940,"fee":1500,"goods":480,"unit":"套","count":3,"discount":"9折","card":"季卡","rawName":"富勒烯·童颜","product":"富勒烯.童颜","sheet":"水光新品","row":37,"method":"产品+机打","duration":"20分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-41","group":"水光类","title":"富勒烯·童颜","name":"富勒烯·童颜 · 半年卡 6次 · 8折","spec":"半年卡 6次 · 8折","price":9504,"single":1980,"original":11880,"fee":1500,"goods":480,"unit":"套","count":6,"discount":"8折","card":"半年卡","rawName":"富勒烯·童颜","product":"富勒烯.童颜","sheet":"水光新品","row":41,"method":"产品+机打","duration":"20分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D6-45","group":"水光类","title":"富勒烯·童颜","name":"富勒烯·童颜 · 年卡 12次 · 7折","spec":"年卡 12次 · 7折","price":16632,"single":1980,"original":23760,"fee":1500,"goods":480,"unit":"套","count":12,"discount":"7折","card":"年卡","rawName":"富勒烯·童颜","product":"富勒烯.童颜","sheet":"水光新品","row":45,"method":"产品+机打","duration":"20分钟","note":"按水光新品表折扣价计费，单次不打折。"},{"key":"D3-alt12","name":"富勒烯·述白 · 机打","group":"水光类","title":"富勒烯·述白","sheet":"水光除皱类","row":12,"unit":"支","goods":480,"fee":1500,"price":1980,"method":"机打","spec":"机打","rawName":"富勒烯·述白","note":"机打单次，套餐折扣仅适用于滚针。"}];
+for(const x of rows){x.group='水光类 · 富勒烯新品';for(const k of ['name','title','rawName'])x[k]=x[k].replace('炫白','炫白臻品');if(x.title.includes('述白')&&x.key.startsWith('D6-')){x.name+=' · 滚针';x.spec+=' · 滚针'}htData.push(x);htByKey.set(x.key,x)}
+for(const x of htData){
+ if(/^D3-0[789]$/.test(x.key))x.row+=1;
+ if(/^D3-1[0-3]$/.test(x.key))x.row+=4;
+ if(x.key==='LOCAL-8')Object.assign(x,{single:1390,price:1390,sheet:'水光除皱类',row:7,spec:'2.5ml/支',rawPrice:'产品 ¥590 ＋ 操作服务费 ¥800',goods:590,fee:800});
+ if(x.card&&x.original&&!x.key.startsWith('D6-')){const off=Math.round(100*x.price/x.original)/10;if(off>0&&off<10&&!x.spec.includes('折')){x.spec+=' · '+off+'折';x.name+=' · '+off+'折'}}
+}
+const orig=installHT;
+installHT=function(){orig();for(const i of allItems()){const x=htByKey.get(i.ht);if(x?.card)i.name=x.name}}
+}

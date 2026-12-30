@@ -1,0 +1,30 @@
+
+.cf-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 10px}
+.cf-cell{min-width:0;padding:12px 10px;background:#f3f7f6;border-radius:10px;overflow-wrap:anywhere}
+.cf-cell small{display:block;color:#526c65;font-size:13px;line-height:1.55}
+.cf-cell b{display:block;color:#193d36;font-size:clamp(16px,1.4vw,21px);font-variant-numeric:tabular-nums;margin:3px 0}
+.cf-strong{background:#e4f5ee}.cf-strong b,.cf-top b{color:#006755}
+.cf-cost,.cf-warn{background:#fff4e3}.cf-cost b,.cf-warn b{color:#93450e}
+.cf-row,.cf-top,.cf-approve,.cf-top label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cf-row,.cf-top{justify-content:space-between}
+.cf-row{margin-bottom:12px}
+.cf-row h3{margin:0}
+.cf-context,.cf-risk,.cf-why,#cf-review{font-size:14px;line-height:1.65;color:#48665e;margin:10px 0;overflow-wrap:anywhere}
+.cf-risk{background:#fff3e3;color:#83430d;border-radius:8px;padding:10px}
+.cf-group{margin:14px 0;border:1px solid #cfe3dc;border-radius:12px;overflow:hidden}
+.cf-top{padding:12px;background:#edf8f3}
+#careForm label{margin:0;font-size:14px;font-weight:600}
+#careForm input:not([type=checkbox]),#careForm textarea,#careForm select{display:block;min-width:0;width:100%;max-width:100%;padding:8px;margin:4px 0;font-size:16px;font-weight:400;border-radius:8px;border:1px solid #bcd5cd;background-color:white;min-height:42px;box-sizing:border-box}
+#careForm input[type=checkbox]{margin:0;min-height:0;width:19px;height:19px;accent-color:#087568}
+#careForm fieldset{border:0;padding:12px;margin:0;min-width:0}
+#careForm fieldset:disabled{display:none}
+#careForm .cf-approve{display:grid;grid-template-columns:20px minmax(0,1fr);margin:12px 0}
+.cf-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:10px}
+.cf-node{padding:10px 0;border-top:1px solid #d3e2db}
+#careForm .cf-day{color:#076756;font-weight:650}
+#cf-review{background:#ecf7f3;padding:10px;color:#085d4f;font-weight:600;border-radius:8px}
+#careForm .co-actions{gap:8px}
+.cf-due{display:block;color:#076756;font-weight:700;font-size:16px}
+@media(max-width:1080px){.cf-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cf-fields{grid-template-columns:minmax(0,1fr) auto}.cf-fields label:first-child{grid-column:1/-1}.cf-cell{padding:10px 8px}.cf-cell b{font-size:16px}.cf-cell small{font-size:12px}#careForm .co-actions strong{width:100%}.cf-top b{font-size:14px}.cf-facts{gap:6px}}
+

@@ -1,0 +1,20 @@
+.verify-badge{display:inline-flex;align-items:center;font-weight:650;line-height:1.3;color:#8b480e;background:#fff0d9;padding:5px 8px;border:1px solid #f0d7ae;border-radius:7px;cursor:pointer;font-size:13px;margin:5px 3px 4px 0}
+.verify-badge:hover,.verify-badge:focus-visible{outline:2px solid #c68b47}
+#verifyForm{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow-wrap:anywhere}
+#verifyForm p,#verifyForm small{margin:0;font-size:13px;line-height:1.55;color:#536d68}
+#verifyForm .vr-name{color:#1a524b}
+#verifyForm .vr-name b{font-size:18px}
+.vr-line{padding:10px 12px;border:1px solid #d8e6e0;border-radius:10px;min-width:0}
+.vr-line:has([data-ok]:checked){background:#edf8f3;border-color:#99cdbf}
+#verifyForm .vr-heading,#verifyForm .vr-check{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-direction:row;flex-wrap:wrap}
+#verifyForm .vr-heading label,#verifyForm .vr-person{margin:0;color:#1f4942;font-weight:600;font-size:14px;flex:1;line-height:1.45}
+#verifyForm label.vr-check{flex:none;color:#925114;cursor:pointer;font-size:13px}
+#verifyForm label.vr-check:has(:checked){color:#086f5e}
+#verifyForm [data-ok]{margin:0;min-height:0;height:19px;width:19px;accent-color:#08786b}
+#verifyForm [data-value],#verifyForm #vrActor{display:block;box-sizing:border-box;background:white;width:100%;min-width:0;max-width:100%;margin:6px 0 2px;border:1px solid #c9ddd8;border-radius:8px;font-size:16px;color:#123c34;padding:7px 10px;min-height:40px}
+.vr-log{padding:10px 12px;border-radius:9px;background:#f2f7f5;font-size:14px;overflow-wrap:anywhere;line-height:1.7;margin-top:6px}
+.vr-log summary{cursor:pointer;color:#155d52}
+#verifyForm .vr-footer{background:white;position:sticky;bottom:0;z-index:2;padding:5px 0}
+.vr-footer [role=alert]{color:#a33a20;font-size:14px}
+.vr-footer .wide{margin:4px 0}
+@media(min-width:580px){.vr-dialog #verifyForm .vr-line{display:grid;grid-template-columns:minmax(0,1fr) 165px;align-items:center;gap:3px 12px}.vr-line [data-value]{grid-row:1/3;grid-column:2}.vr-line small{grid-column:1}.vr-line:not(:has([data-value])) .vr-heading{grid-column:1/-1}}
