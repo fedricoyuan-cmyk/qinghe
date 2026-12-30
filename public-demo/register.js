@@ -125,13 +125,13 @@ function registerLoad(records){
   }
   list.reverse();selected=archiveId=list[0].id;qhSelectDoc(list[0]);qhDocSearch='';qhDocFilter='all';tabRec='items';searchRec='';filterGrade=-1;
   const json=JSON.stringify({list,cfg,catalogue,archiveId,mini,ledgerId,oldPolicy});
-  sessionStorage.setItem(keyRec,json);qhSave()
+  skinStore.setItem(keyRec,json);qhSave()
  }catch(err){({list,catalogue,archiveId,ledgerId,qhState,selected,mini}=old);throw err}
 }
 function registerStats(){
  const imported=list.filter(p=>p.rec.register);
  if(!imported.length)return '';
- return '<div class="reg-stats"><b>登记表 · '+imported.length+' 份档案</b><span>原表费用 '+money(imported.reduce((sum,p)=>sum+Math.round(p.rec.register.fee.split("+").reduce((n,a)=>n+Number(a),0)*100),0))+'</span><span>'+imported.filter(p=>verifyPending(p).length).length+' 份待核对</span></div>'
+ return '<div class="reg-stats"><b>脱敏示例 · 日期按月 · '+imported.length+' 份档案</b><span>原表费用 '+money(imported.reduce((sum,p)=>sum+Math.round(p.rec.register.fee.split("+").reduce((n,a)=>n+Number(a),0)*100),0))+'</span><span>'+imported.filter(p=>verifyPending(p).length).length+' 份待核对</span></div>'
 }
 function registerDetail(p){
  const r=p.rec.register;if(!r)return '';
