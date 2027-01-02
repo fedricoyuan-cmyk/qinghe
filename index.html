@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta name="qinghe-release" content="49"><meta charset="UTF-8"><script>/* pinyin-pro 3.29.5
+<!doctype html><html lang="zh-CN"><head><meta name="qinghe-release" content="50"><meta charset="UTF-8"><script>/* pinyin-pro 3.29.5
 MIT License
 
 Copyright (c) 2022-present zh-lx
@@ -1699,7 +1699,7 @@ dialog .panel .nv-fields label{display:block;font-size:14px;margin:10px 0 0;min-
 @media(max-width:600px){.cl-summary{padding:16px}.cl-head{gap:5px}.cl-head>span{order:3;flex-basis:100%}.cl-numbers{grid-template-columns:1fr 1fr;gap:15px 0}.cl-numbers>div:nth-child(odd){padding:0;border:0}.cl-work small{display:none}.cl-actions button,.cl-actions label{padding:8px 12px}.cl-key{gap:8px}}
 @media(max-width:560px){.qh-landing .qh-hero h1{font-size:clamp(1.21rem,5.6vw,1.68rem);max-width:74%;line-height:1.32}.qh-landing .qh-hero p{max-width:56%;font-size:.9rem}.qh-landing .qh-consult{max-width:56%;right:-6%;bottom:0}.cl-actions label,.cl-actions button{flex-shrink:0}.cl-head button{padding-inline:0}}
 .qh-main .cl-summary{margin-top:0}
-</style></head><body><div id="main"><p role="status" style="padding:32px;text-align:center">正在载入本机档案…</p></div><dialog id="dia" aria-labelledby="qhDialogTitle"></dialog><div id="toast" role="status"></div><!--ISC License
+</style><style>.tx-manage .tx-tools,.tx-manage .tx-tools>div{display:flex;flex-wrap:wrap;gap:6px}#exchangeForm label{min-width:0}#exchangeForm select,#exchangeForm input{max-width:100%;width:100%;min-width:0}</style></head><body><div id="main"><p role="status" style="padding:32px;text-align:center">正在载入本机档案…</p></div><dialog id="dia" aria-labelledby="qhDialogTitle"></dialog><div id="toast" role="status"></div><!--ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors
 
@@ -3991,8 +3991,8 @@ function v30MigratePatients(){
 function v30OperationalSummary(){
  const tasks=list.flatMap(p=>v30TaskList(p)),courses=list.flatMap(p=>p.rec.courses||[]);
  const countDone=tasks.filter(t=>t.state==='done'||t.status==='done'||t.done===true).length;
- const pending=tasks.length-countDone,used=courses.reduce((n,c)=>n+v30CourseUsed(c),0),bought=courses.reduce((n,c)=>n+(Number(c.purchased)||0),0);
- return '<section class="box qh-pane qh-course-summary"><div class="rFlex"><div><h2>疗程与项目回访概览</h2><p>按已登记的疗程和独立任务统计；不影响服务分级及临床优先级。</p></div>'+btn('section:v30tasks','查看项目回访','outline')+'</div><div class="qh-stats"><div class="box"><small>登记疗程</small><strong>'+courses.length+'</strong></div><div class="box"><small>疗程已做 / 购买</small><strong>'+used+' / '+bought+'</strong></div><div class="box"><small>待处理项目回访</small><strong>'+pending+'</strong></div><div class="box"><small>独立完成任务</small><strong>'+countDone+'</strong></div></div></section>';
+ const pending=tasks.length-countDone,used=courses.reduce((n,c)=>n+v30CourseUsed(c),0),bought=courses.reduce((n,c)=>n+(courseQuota(c)||0),0);
+ return '<section class="box qh-pane qh-course-summary"><div class="rFlex"><div><h2>疗程与项目回访概览</h2><p>按已登记的疗程和独立任务统计；不影响服务分级及临床优先级。</p></div>'+btn('section:v30tasks','查看项目回访','outline')+'</div><div class="qh-stats"><div class="box"><small>登记疗程</small><strong>'+courses.length+'</strong></div><div class="box"><small>疗程已做 / 总计</small><strong>'+used+' / '+bought+'</strong></div><div class="box"><small>待处理项目回访</small><strong>'+pending+'</strong></div><div class="box"><small>独立完成任务</small><strong>'+countDone+'</strong></div></div></section>';
 }
 function v30LegacyQueue(editable){
  const entries=[];
@@ -4018,7 +4018,7 @@ function courseCountField(c,s,p){
  return '<div class="tx-step-field">当日使用次数'+usageStepper((p?rightBalance(p,c):v30CourseRemaining(c))+current,current||1)+'</div>'
 }
 function v30CourseUsed(c){return (c.sessions||[]).reduce((n,s)=>n+(s.voided?0:courseUnits(s)),0)}
-function v30CourseRemaining(c){return Math.max(0,c.purchased-v30CourseUsed(c))}
+function v30CourseRemaining(c){return Math.max(0,courseQuota(c)-v30CourseUsed(c))}
 function v30CourseValidDay(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return false;let t=Date.parse(v+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===v}
 function v30CourseDayDiff(a,b){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000)}
 function v30CourseShift(day,n){return new Date(Date.parse(day+'T00:00:00Z')+86400000*n).toISOString().slice(0,10)}
@@ -4030,7 +4030,7 @@ function v30CourseMonthEnd(day,months){
 function v30CourseStatus(c,now=todayRec){
  const remaining=v30CourseRemaining(c),left=c.expires?v30CourseDayDiff(c.expires,now):Infinity,tags=[];
  if(now<c.start)tags.push({name:'未到生效日',cls:'neutral'});
- if(remaining===0)tags.push({name:'次数已用完',cls:'neutral'});
+ if(remaining===0)tags.push({name:c.exchanged?'无剩余次数':'次数已用完',cls:'neutral'});
  else if(remaining<=2)tags.push({name:'仅剩 '+remaining+' 次',cls:'warn'});
  if(left<0)tags.push({name:'已到期',cls:'bad'});
  else if(left<=30)tags.push({name:left===0?'今日到期':left+' 天后到期',cls:'warn'});
@@ -4062,7 +4062,7 @@ function v30CourseMake(p,row,v,doctor,at){
 function v30CourseAmend(c,v,reason,doctor,at,otherCourses=[]){
  const cfg=v30CourseCheckParams(v,!!c.orderId);
  if(!String(reason||'').trim())throw Error('更正必须填写原因');
- if(cfg.purchased<v30CourseUsed(c))throw Error('购买次数不能少于已核销次数');
+ if(cfg.purchased<v30CourseUsed(c)+(c.exchanged||0))throw Error('总次数不能少于已核销及已转出次数之和');
  if((c.sessions||[]).some(s=>!s.voided&&s.date&&(s.date<cfg.start||cfg.expires&&s.date>cfg.expires)))throw Error('新有效期不能排除已经核销的有效记录');
  if(c.start!==cfg.start&&otherCourses.some(x=>x.id!==c.id&&x.catalogKey===c.catalogKey&&x.start===cfg.start))throw Error('同套餐、同生效日的其他疗程已存在');
  if(['purchased','start','expires'].every(k=>cfg[k]===c[k]))throw Error('没有需要修改的内容');
@@ -4126,8 +4126,8 @@ function v30CourseAction(action,p,c,s,label,cls='outline'){
 }
 function v30CourseTags(c){return v30CourseStatus(c).map(x=>'<span class="v30CourseTag '+h(x.cls)+'">'+h(x.name)+'</span>').join('')}
 function v30CourseProgress(c){
- const used=v30CourseUsed(c),left=v30CourseRemaining(c),percent=Math.max(0,Math.min(100,Math.round(used/Math.max(1,c.purchased)*100)));
- return '<div class="v30CourseStats"><div><small>购买次数</small><b>'+h(c.purchased)+'</b></div><div><small>已核销</small><b>'+h(used)+'</b></div><div><small>剩余</small><b>'+h(left)+'</b></div></div><div class="v30CourseProgress"><span style="width:'+percent+'%" role="presentation"></span></div><small class="v30CourseProgressText">已完成 '+h(used)+' / '+h(c.purchased)+' 次 · 剩余 '+h(left)+' 次</small>'
+ const used=v30CourseUsed(c),left=v30CourseRemaining(c),percent=Math.max(0,Math.min(100,Math.round(used/Math.max(1,courseQuota(c))*100)));
+ return (c.exchangeFrom||c.exchanged?'<small>'+ (c.exchangeFrom?'转入 ':'原购 ')+c.purchased+' 次 · 已转出 '+(c.exchanged||0)+' 次</small>':'')+'<div class="v30CourseStats"><div><small>当前总次数</small><b>'+h(courseQuota(c))+'</b></div><div><small>已核销</small><b>'+h(used)+'</b></div><div><small>剩余</small><b>'+h(left)+'</b></div></div><div class="v30CourseProgress"><span style="width:'+percent+'%" role="presentation"></span></div><small class="v30CourseProgressText">已完成 '+h(used)+' / '+h(courseQuota(c))+' 次 · 剩余 '+h(left)+' 次</small>'
 }
 function v30CourseDates(c){return '<div class="v30CourseDates"><span>生效日期 <b>'+h(c.start)+'</b></span><span>到期日期 <b>'+h(c.expires||'不限')+'</b></span>'+(c.doctor?'<span>登记医生 <b>'+h(c.doctor)+'</b></span>':'')+(c.orderId?'<span>组合单 #'+h(c.orderId)+'</span>':'')+'</div>'}
 function courseBatchCard(p,c,can,allowSession=true,batch=0){
@@ -4151,11 +4151,11 @@ function v30CoursePatient(p){
  (c.sessions?.some(s=>!s.voided)?'<details class="v30CourseDetail"><summary>查看已核销治疗日期</summary><ul class="v30CoursePatientDates">'+c.sessions.filter(s=>!s.voided).sort((a,b)=>b.date.localeCompare(a.date)).map(s=>'<li>'+h(s.date||'日期待核')+' · 已核销 '+courseUnits(s)+' 次</li>').join('')+'</ul></details>':'<small class="v30CourseProgressText">暂无已核销记录</small>')+'</article>'):'<p class="v30CourseInfo">暂未登记已购疗程；如已购买，请与医生核实。</p>')+'<small class="v30CourseProgressText">仅显示已确认的有效期和次数；已到期的剩余次数不代表可立即使用，也不代表医生建议的治疗安排。</small>'+visitHistory(p,true)+'</section>'
 }
 function v30CourseExport(rows){
- const a=[['档案号','患者称呼','疗程编号','项目编码','价目项目','类别','购买次数','已核销次数','剩余次数','生效日期','到期日期','状态','登记医生','登记时间','疗程更正记录','新购收款单号','当前可用次数','退款权益','核对记录']];
+ const a=[['档案号','患者称呼','疗程编号','项目编码','价目项目','类别','原购或转入次数','转入来源批次','已转出次数','已核销次数','剩余次数','生效日期','到期日期','状态','登记医生','登记时间','疗程更正记录','新购收款单号','当前可用次数','退款权益','核对记录']];
  const b=[['档案号','患者称呼','疗程编号','价目项目','核销编号','治疗日期','核销次数','状态','登记医生','登记时间','内部备注','作废原因','作废时间','作废者','核销更正记录']];
  const audit=e=>(e||[]).map(v=>v.at+' '+v.doctor+' '+v.reason+' '+JSON.stringify(v.previous)+' → '+JSON.stringify(v.next)).join('\n');
  for(const p of rows)for(const c of v30CourseList(p)){
-  a.push([code(p),p.name,c.id,c.catalogKey,c.title,c.group,c.purchased,v30CourseUsed(c),v30CourseRemaining(c),c.start,c.expires||'不限',v30CourseStatus(c).map(t=>t.name).join('；'),c.doctor,c.createdAt,audit(c.edits),c.orderId||'',usableCount(p,c),rightState(p,c).label,(c.rightChecks||[]).map(r=>r.at+' '+r.doctor+' 保留 '+r.keep+' 次 · '+r.reason).join('；')]);
+  a.push([code(p),p.name,c.id,c.catalogKey,c.title,c.group,c.purchased,c.exchangeFrom||'',c.exchanged||0,v30CourseUsed(c),v30CourseRemaining(c),c.start,c.expires||'不限',v30CourseStatus(c).map(t=>t.name).join('；'),c.doctor,c.createdAt,audit(c.edits),c.orderId||'',usableCount(p,c),rightState(p,c).label,(c.rightChecks||[]).map(r=>r.at+' '+r.doctor+' 保留 '+r.keep+' 次 · '+r.reason).join('；')]);
   for(const s of c.sessions||[])b.push([code(p),p.name,c.id,c.title,s.id,s.date,courseUnits(s),s.voided?'已作废':'已核销',s.doctor,s.recordedAt,s.note||'',s.voidReason||'',s.voidedAt||'',s.voidedBy||'',audit(s.edits)])
  }
  return [['疗程管理',a],['疗程核销记录',b]]
@@ -4183,7 +4183,7 @@ function v30CourseDialog(action,p,c,s){
  }else if(action==='edit'&&c){
   title='更正疗程权益';submit='保存更正';
   body='<div class="hint">'+h(c.title)+' · 已核销 '+v30CourseUsed(c)+' 次。不得减少至已核销次数以下，既有记录保留。</div>'+
-   wrap('购买次数'+input('purchased','number',c.purchased,'min="'+Math.max(1,v30CourseUsed(c))+'" max="999" step="1" required'))+'<div class="rpair">'+wrap('生效日期'+input('start','date',c.start,'required'))+wrap('到期日期'+input('expires','date',c.expires,c.orderId?'':'required'))+'</div>'+
+   wrap((c.exchangeFrom?'转入次数':'购买次数')+input('purchased','number',c.purchased,'min="'+Math.max(1,v30CourseUsed(c)+(c.exchanged||0))+'" max="999" step="1" required'))+'<div class="rpair">'+wrap('生效日期'+input('start','date',c.start,'required'))+wrap('到期日期'+input('expires','date',c.expires,c.orderId?'':'required'))+'</div>'+
    wrap('更正原因（必填）'+text('reason'))+confirm('确认更正原疗程，不修改实际消费流水');
  }else if(action==='session'&&c){
   if(!rightBalance(p,c)){toast(rightState(p,c).label||'无可核销次数');return}
@@ -4715,7 +4715,7 @@ function v30TimelineRows(p,patientView=false){
  for(const c of r.courses||[]){
   if(!c||typeof c!=='object')continue;
   const ctitle=c.title||'疗程';
-  add('course',ctitle+' · 购买 '+(c.purchased??'未记录')+' 次'+(c.expires?' · 到期 '+c.expires:'') ,{title:'疗程登记',at:c.start||c.createdAt,actor:c.doctor,public:true,origin:c.start?'疗程开始日期':'疗程登记日期',sourceId:'course:'+c.id},'course-'+c.id);
+  add('course',ctitle+(c.exchangeFrom?' · 转入 ':' · 购买 ')+(c.purchased??'未记录')+' 次'+(c.expires?' · 到期 '+c.expires:'') ,{title:c.exchangeFrom?'项目转入':'疗程登记',at:c.start||c.createdAt,actor:c.doctor,public:true,origin:c.start?'疗程开始日期':'疗程登记日期',sourceId:'course:'+c.id},'course-'+c.id);
   for(const [i,session] of (c.sessions||[]).entries()){
    const voided=!!session.voided;
    add('course',ctitle+' · '+courseUnits(session)+' 次'+(voided?' · 已撤销，不计入剩余次数':' · 已核销'),{title:voided?'疗程使用撤销记录':'疗程使用记录',at:session.date||session.recordedAt,actor:session.doctor,public:true,origin:session.date?'疗程治疗日期':'疗程登记时间',sourceId:'course:'+c.id+':'+(session.id??i)},'session-'+c.id+'-'+i);
@@ -4778,11 +4778,11 @@ function comboSummary(p,patient=false){
  if(!orders.length)return '';
  return orders.map((o,index)=>{
   const courses=v30CourseList(p).filter(c=>c.orderId===o.id);
-  const bought=courses.reduce((n,c)=>n+c.purchased,0),used=courses.reduce((n,c)=>n+v30CourseUsed(c),0);
+  const bought=courses.reduce((n,c)=>n+courseQuota(c),0),used=courses.reduce((n,c)=>n+v30CourseUsed(c),0);
   return '<details class="combo-summary" '+(!index?'open':'')+'><summary>'+h(o.day)+' · 新购收款 #'+o.id+(patient?'':'　'+money(o.amount))+'</summary>'+
-   '<strong>购买 '+bought+' 次　已用 '+used+' 次　剩余 '+(bought-used)+' 次</strong>'+
+   '<strong>当前总计 '+bought+' 次　已用 '+used+' 次　剩余 '+(bought-used)+' 次</strong>'+
    (netFor(p,o)!==o.amount?'<small>退款后当前可用 '+courses.reduce((n,c)=>n+usableCount(p,c),0)+' 次，账面剩余未扣除退款权益。</small>':'')+
-   '<div class="combo-balances">'+courses.map(c=>'<span>'+h(c.title)+' <b>'+v30CourseRemaining(c)+' / '+c.purchased+'</b></span>').join('')+'</div><small>各项目显示剩余次数 / 购买次数</small>'+
+   '<div class="combo-balances">'+courses.map(c=>'<span>'+h(c.title)+' <b>'+v30CourseRemaining(c)+' / '+courseQuota(c)+'</b></span>').join('')+'</div><small>各项目显示剩余次数 / 当前总次数</small>'+
    (patient?'':'<small>'+'原单'+h(o.remark)+(netFor(p,o)!==o.amount?' · 存在退款，请核对剩余权益。':'')+'</small>')+'</details>';
  }).join('');
 }
@@ -4947,7 +4947,7 @@ document.addEventListener('click',e=>{
 });
 function itemCourses(p,id){return (p.rec.courses||[]).filter(c=>c.itemId===id)}
 function itemTotals(courses){
- const bought=courses.reduce((n,c)=>n+c.purchased,0),used=courses.reduce((n,c)=>n+v30CourseUsed(c),0);
+ const bought=courses.reduce((n,c)=>n+courseQuota(c),0),used=courses.reduce((n,c)=>n+v30CourseUsed(c),0);
  return {bought,used,left:bought-used}
 }
 function selectedProjects(p,fd){
@@ -4989,7 +4989,7 @@ function treatmentPanel(p){
  const order=new Map();
  for(const c of courses)if(!order.has(c.itemId))order.set(c.itemId,order.size);
  items.sort((a,b)=>(order.get(a.id)??Infinity)-(order.get(b.id)??Infinity));
- const stats=t=>'<span>购买 <b>'+t.bought+'</b> 次</span><span>已用 <b>'+t.used+'</b> 次</span><span>剩余 <b>'+t.left+'</b> 次</span>';
+ const stats=t=>'<span>总计 <b>'+t.bought+'</b> 次</span><span>已用 <b>'+t.used+'</b> 次</span><span>剩余 <b>'+t.left+'</b> 次</span>';
  const head='<div class="rFlex tx-head"><strong>治疗项目 · '+items.length+' 项</strong>'+(editable?callTo('assign','Plus','选择项目','outline'):'')+'</div>';
  const totals=courses.length?'<div class="tx-total"><strong>疗程合计</strong>'+stats(sum)+'</div>':'';
  const rows=items.map(i=>{
@@ -5035,6 +5035,69 @@ function normalizeProjects(p){
  r.cats=r.cats.filter(id=>category(id)&&patientItems(p,category(id)).length)
 }
 
+function courseQuota(c){return c.purchased-(c.exchanged||0)}
+function exchangeHistory(p){
+ const rows=p.rec.exchanges||[];
+ if(!rows.length)return '';
+ return '<details class="tx-orders"><summary>项目转化记录 · '+rows.length+' 笔</summary>'+rows.map(r=>'<p><b>'+h(r.text)+'</b><br><small>'+h(r.at+' · '+r.doctor+' · '+(r.reason||'无备注'))+'</small></p>').join('')+'</details>'
+}
+function exchangeable(p,c){return c&&!c.review&&c.itemId&&usableCount(p,c)>0&&!rightState(p,c).pending}
+function exchangeButton(p){
+ return v30CourseCanEdit()?'<button class="outline" type="button" data-exchange="'+p.id+'">项目转化</button>':''
+}
+document.addEventListener('click',ev=>{
+ const trigger=ev.target.closest('[data-exchange]');if(!trigger||!v30CourseCanEdit())return;
+ const p=byId(+trigger.dataset.exchange),courses=v30CourseList(p).filter(c=>exchangeable(p,c));
+ if(!courses.length){toast('暂无可转出的有效疗程，请检查剩余次数、到期日和权益状态');return}
+ pop('项目转化','<form class="qh-form" id="exchangeForm"><b>'+h(p.name)+' · 本人疗程</b>'+
+ '<label>转出项目及批次<select name="source">'+courses.map((c,i)=>'<option value="'+i+'">'+h(c.title+' · 可用 '+usableCount(p,c)+' 次 · '+c.start+' 生效 · '+(c.expires?c.expires+' 到期':'不限期')+' · 批次 '+(i+1))+'</option>').join('')+'</select></label>'+
+ '<label>查找新项目<input type="search" name="query" placeholder="项目名称、首字母或编码" autocomplete="off"></label><label>转入项目<select name="target" required></select></label>'+
+ '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label>转出次数<input type="number" required name="outQty" min="1" step="1" value="1"></label><label>转入次数<input type="number" required name="inQty" min="1" max="999" step="1" value="1"></label></div>'+
+ '<div class="hint" aria-live="polite"></div><label>备注（选填）<input name="reason" maxlength="160" placeholder="例如，患者申请更换项目"></label><small>仅调整疗程次数，不新增收款或核销。新批次今天生效，沿用原有效期。</small><p role="alert" class="qh-error"></p><button type="submit" class="primary">确认转化</button></form>');
+ const f=$('#exchangeForm'),a=f.elements,from=()=>courses[+a.source.value],to=()=>a.target.value?itemFor(+a.target.value):null;
+ const valid=(i,c)=>i&&oneAcneChoice(i)&&i.id!==c.itemId&&i.name!==c.title&&!(acneItem(i)&&acneItem(itemFor(c.itemId)));
+ function preview(){
+  const c=from(),i=to(),out=+a.outQty.value,n=+a.inQty.value,max=usableCount(p,c);
+  a.outQty.max=max;
+  const ready=valid(i,c)&&Number.isInteger(out)&&Number.isInteger(n)&&out>0&&out<=max&&n>0&&n<=999;
+  f.querySelector('button[type=submit]').disabled=!ready;
+  f.querySelector('.hint').textContent=ready?c.title+' 本批可用 '+max+' → '+(max-out)+' 次，'+i.name+' 新增 '+n+' 次 · '+(c.expires?c.expires+' 到期':'不限期'):i?'请核对次数，最多可转出 '+max+' 次':'请选择转入项目';
+ }
+ function choices(){
+  const q=a.query.value.trim().toLowerCase(),opts=allItems().filter(i=>valid(i,from())&&projectMatches(i.name+' '+(i.ht||''),q));
+  a.target.replaceChildren(new Option(opts.length?'请选择转入项目':'无匹配项目',''),...opts.map(i=>new Option(i.name+(i.ht?' · '+i.ht:''),i.id)));
+  if(q&&opts.length===1)a.target.selectedIndex=1;preview()
+ }
+ f.oninput=e=>{if(e.target===a.source||e.target===a.query)choices();else preview()};
+ a.query.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+ choices();
+ let busy=false;
+ f.onsubmit=async e=>{
+  e.preventDefault();if(busy||!f.isConnected||!v30CourseCanEdit())return;
+  const c=from(),i=to(),out=+a.outQty.value,n=+a.inQty.value;
+  const alert=f.querySelector('[role=alert]');
+  if(byId(p.id)!==p||v30CourseGet(p,c.id)!==c||!exchangeable(p,c)||!valid(i,c)||!Number.isSafeInteger(out)||out<1||out>usableCount(p,c)||!Number.isSafeInteger(n)||n<1||n>999){alert.textContent='项目或余额有变化，请重新选择';return}
+  busy=true;f.querySelector('button').disabled=true;
+  try{
+   const copy=structuredClone(p),r=copy.rec,x=v30CourseGet(copy,c.id),group=catalogue.find(g=>g.items.includes(i)),before=getItem(copy,i.id);
+   const doctor=v30CourseActor(),at=v30CourseNow(),id='X-'+p.id+'-'+Date.now(),reason=a.reason.value.trim();
+   const text=c.title+' 转出 '+out+' 次 → '+i.name+' 转入 '+n+' 次';
+   x.exchanged=(x.exchanged||0)+out;
+   linkTreatment(copy,group,i);
+   if(before.mark!==1)r.items[i.id]={...before,mark:2,count:0,date:''};
+   const next={id,orderId:c.orderId??null,itemId:i.id,catalogKey:i.ht||'item-'+i.id,title:i.name,group:group.name,purchased:n,start:todayRec,expires:c.expires||'',doctor,createdAt:at,sessions:[],edits:[],exchangeFrom:c.id};
+   if(c.rightChecks?.length)next.rightChecks=[{net:rightState(p,c).net,removed:0,keep:n,doctor,at,reason:'转化自已核对权益'}];
+   r.courses.unshift(next);
+   (r.exchanges??=[]).unshift({source:c.id,target:id,out,n,text,reason,doctor,at});
+   profileLog(copy,'项目转化',text+(reason?' · '+reason:''));
+   const staged=list.map(t=>t===p?copy:t);
+   await skinStore.setItem(keyRec,JSON.stringify({list:staged,cfg,catalogue,archiveId,mini,ledgerId,oldPolicy}));
+   p.rec=r;
+  }catch(err){busy=false;alert.textContent='转化未保存，请检查存储空间后重试';preview();return}
+  d.close();refreshRecords();toast('已完成项目转化')
+ }
+});
+
 function doctorTreatments(p){
  const courses=v30CourseList(p),sum=itemTotals(courses),groups=new Map();
  for(const c of courses){
@@ -5043,7 +5106,7 @@ function doctorTreatments(p){
   groups.get(key).batches.push(c)
  }
  for(const item of activeItems(p))if(!groups.has(item.id))groups.set(item.id,{item,batches:[]});
- const counts=t=>'<span>已购 <b>'+t.bought+'</b> 次</span><span>已用 <b>'+t.used+'</b> 次</span><span>剩余 <b>'+t.left+'</b> 次</span>';
+ const counts=t=>'<span>总计 <b>'+t.bought+'</b> 次</span><span>已用 <b>'+t.used+'</b> 次</span><span>剩余 <b>'+t.left+'</b> 次</span>';
  const families=new Set(),cards=[];
  for(const {item,batches:cs} of groups.values()){
   const a=item?getItem(p,item.id):{},name=item?.name||cs[0].title;
@@ -5068,11 +5131,11 @@ function doctorTreatments(p){
    (notices.length?'<small class="tx-alert">'+h(notices.join(' · '))+'</small>':'')+(a.note?'<p>'+h(a.note)+'</p>':'')+details+'</article>')
  }
  const orders=comboSummary(p,false);
- return '<section class="tx-manage"><div class="tx-tools"><b>治疗管理 · '+groups.size+' 项</b><div>'+callTo('assign','Plus','选择项目','outline')+v30CourseAction('add',p,null,null,'补登疗程')+'</div></div>'+
+ return '<section class="tx-manage"><div class="tx-tools"><b>治疗管理 · '+groups.size+' 项</b><div>'+callTo('assign','Plus','选择项目','outline')+exchangeButton(p)+v30CourseAction('add',p,null,null,'补登疗程')+'</div></div>'+
  (new Set(courses.map(c=>c.itemId)).size>1?'<div class="tx-numbers tx-sum"><strong>疗程合计</strong>'+counts(sum)+'</div>':'')+
  (groups.size>1?'<div class="tx-search"><input type="search" aria-label="查找治疗项目" placeholder="查找治疗项目">'+(families.size>1?'<select aria-label="按项目大类筛选"><option value="">全部大类</option>'+[...families].map(f=>'<option>'+h(f)+'</option>').join('')+'</select>':'')+'</div>':'')+
  cards.join('')+'<p class="empty" '+(cards.length?'hidden':'')+'>'+(cards.length?'没有匹配的项目':'暂无治疗项目')+'</p>'+
- (orders?'<details class="tx-orders"><summary>购买记录</summary>'+orders+'</details>':'')+'</section>'
+ exchangeHistory(p)+(orders?'<details class="tx-orders"><summary>购买记录</summary>'+orders+'</details>':'')+'</section>'
 }
 document.addEventListener('input',e=>{
  const root=e.target.closest('.tx-search')?.parentElement;if(!root)return;
@@ -6298,13 +6361,13 @@ function traceRows(p,patient){
   const row={...e,items:e.itemId?[String(e.itemId)]:[],orders:[],links:[],category:v30TimelineGroup(e.kind),caption:v30TimelineLabels[e.kind]||'记录'};
   if(c){
    row.items=[String(c.itemId)];row.orders=c.orderId?[c.orderId]:[];
-   row.title=c.title+' · '+(s?(s.voided?'已作废 ': '核销 ')+courseUnits(s)+' 次':'购买 '+c.purchased+' 次');
+   row.title=c.title+' · '+(s?(s.voided?'已作废 ': '核销 ')+courseUnits(s)+' 次':(c.exchangeFrom?'转入 ':'购买 ')+c.purchased+' 次');
    row.caption=s?'治疗':'购入';
    row.detail=(s?.voided?'已返还次数':s?'当前剩余 '+v30CourseRemaining(c)+' 次':'生效 '+c.start+(c.expires?' · 到期 '+c.expires:''));
    if(s&&!s.voided)row.links=lookup.get(src)||[];
    if(s&&!s.date){row.at='';row.title=c.title+' · 暂计使用 '+courseUnits(s)+' 次（待核对）'}
    const provisional=c.sessions.some(x=>!x.date&&!x.voided);
-   if(!s?.voided)row.detail=(s?'':row.detail+' · ')+'本疗程共购 '+c.purchased+' 次 · '+(provisional?'暂计':'累计')+'已用 '+v30CourseUsed(c)+' 次 · 当前剩余 '+v30CourseRemaining(c)+' 次';
+   if(!s?.voided)row.detail=(s?'':row.detail+' · ')+'本疗程当前共 '+courseQuota(c)+' 次 · '+(provisional?'暂计':'累计')+'已用 '+v30CourseUsed(c)+' 次 · 当前剩余 '+v30CourseRemaining(c)+' 次';
    if(s&&!s.voided&&!patient&&s.note&&s.date)row.detail+=' · '+s.note;
    if(s&&s.doctor==='未注明')row.actor='操作人未注明';
   }
@@ -6399,14 +6462,14 @@ function courseBrowser(p,patient,renderCard){
  }
  const courses=v30CourseList(p);
  const hasUnknown=c=>c.sessions?.some(s=>!s.date&&!s.voided);
- const totals=cs=>[cs.reduce((n,c)=>n+Number(c.purchased),0),cs.reduce((n,c)=>n+v30CourseUsed(c),0),cs.reduce((n,c)=>n+v30CourseRemaining(c),0),cs.reduce((n,c)=>n+usableCount(p,c),0)];
+ const totals=cs=>[cs.reduce((n,c)=>n+courseQuota(c),0),cs.reduce((n,c)=>n+v30CourseUsed(c),0),cs.reduce((n,c)=>n+v30CourseRemaining(c),0),cs.reduce((n,c)=>n+usableCount(p,c),0)];
  const counts=totals(courses);
  const chip=(title,idx,cs)=>'<button type="button" data-course-project="'+idx+'" aria-pressed="'+(idx===-1)+'"><b>'+h(title)+'</b><small>'+(idx===-1?groups.size+' 个项目':'可用 '+totals(cs)[3]+' 次')+'</small></button>';
  const opts=families.size>1?'<select data-course-family aria-label="按项目大类筛选"><option value="">全部大类</option>'+[...families].map(f=>'<option value="'+h(f)+'">'+h(f)+'</option>').join('')+(courses.some(c=>!c.group)?'<option value="__other">未分类</option>':'')+'</select>':'';
  const orders=comboSummary(p,patient);
  return '<section class="project-courses"><div class="pc-head"><h4>项目分类</h4>'+opts+'<span class="pc-count" aria-live="polite">'+courses.length+' 个疗程</span></div>'+
  '<div class="pc-options" role="group" aria-label="按已购项目筛选">'+chip('全部项目',-1,courses)+[...groups].map(([name,cs],i)=>chip(name,i,cs)).join('')+'</div>'+
- '<div class="pc-stats">'+['购买次数','累计已用','账面剩余','当前可用'].map((label,i)=>'<div>'+label+'<b>'+counts[i]+'</b></div>').join('')+'</div>'+
+ '<div class="pc-stats">'+['当前总次数','累计已用','账面剩余','当前可用'].map((label,i)=>'<div>'+label+'<b>'+counts[i]+'</b></div>').join('')+'</div>'+
  '<small class="pc-check" '+(courses.some(hasUnknown)?'':'hidden')+'>含日期待核对的使用记录，次数为暂计。</small>'+
  [...groups].map(([name,cs],i)=>'<div class="pc-set" data-course-set="'+i+'">'+
  (cs.length>1?'<div class="pc-group"><b>'+h(name)+'</b><span>'+cs.length+' 个疗程 · 购 '+totals(cs)[0]+' 次 · 已用 '+totals(cs)[1]+' 次 · 余 '+totals(cs)[2]+' 次</span></div>':'')+
